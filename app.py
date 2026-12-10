@@ -39,6 +39,9 @@ db = SQLAlchemy(app)
 # Хэш админ-пароля строим из обязательного секрета (см. config.py)
 ADMIN_PASSWORD_HASH = generate_password_hash(Config.ADMIN_PASSWORD)
 
+# Ключ для приёма заявок со сторонних сайтов
+API_KEY = getattr(Config, 'EXTERNAL_API_KEY', '') or os.environ.get('EXTERNAL_API_KEY', '')
+
 if not app.debug:
     handler = RotatingFileHandler(
         'app.log', maxBytes=1_000_000, backupCount=5, encoding='utf-8'
@@ -1254,6 +1257,195 @@ def logout():
 @admin_required
 def uploaded_file(filename):
     return send_from_directory(app.config['UPLOAD_FOLDER'], filename)
+
+
+# ==================== API: ПРИЁМ ЗАЯВОК СО СТОРОННИХ САЙТОВ ====================
+
+def _api_auth_ok(req):
+    """Проверка ключа. Ключ передаётся в заголовке X-API-Key или поле api_key."""
+    if not API_KEY:
+        # если ключ не задан в конфиге — API отключён
+        return False
+    provided = req.headers.get('X-API-Key') or req.form.get('api_key') or ''
+    if req.is_json:
+        data = req.get_json(silent=True) or {}
+        provided = provided or data.get('api_key', '')
+    return provided == API_KEY
+
+
+def _parse_participants_payload(req):
+    """
+    Достаёт список участников из запроса.
+    Поддерживаются два формата:
+      1) JSON: {"team_name": "...", "reg_type": "Командная", "participants": [{...}, {...}]}
+      2) form-data: поля participant_1_full_name, participant_1_dob и т.д.
+    Возвращает (team_name, reg_type, participants_data, files).
+    """
+    if req.is_json:
+        payload = req.get_json(silent=True) or {}
+        team_name = (payload.get('team_name') or 'Индивидуальный участник').strip()
+        reg_type = payload.get('reg_type', 'Командная')
+        raw_participants = payload.get('participants') or []
+        participants_data = {}
+        for i, p in enumerate(raw_participants, start=1):
+            if not isinstance(p, dict):
+                continue
+            participants_data[str(i)] = {
+                'full_name': p.get('full_name', ''),
+                'dob': p.get('dob', ''),
+                'phone': p.get('phone', ''),
+                'city': p.get('city', ''),
+                'email': p.get('email', ''),
+                'has_disability': p.get('has_disability', 'Нет'),
+                'disability_category': p.get('disability_category', ''),
+                'is_svo': p.get('is_svo', 'Нет'),
+                'is_minor_consent': 'on' if p.get('is_minor_consent') else '',
+                'agrees_pd': 'on' if p.get('agrees_pd', True) else '',
+                'agrees_confirmations': 'on' if p.get('agrees_confirmations', True) else '',
+                'agrees_rules': 'on' if p.get('agrees_rules', True) else '',
+            }
+        return team_name, reg_type, participants_data, {}
+
+    # form-data
+    team_name = (req.form.get('team_name') or 'Индивидуальный участник').strip()
+    reg_type = req.form.get('reg_type', 'Командная')
+    participants_data = {}
+    for key, value in req.form.items():
+        if key.startswith('participant_'):
+            parts = key.split('_')
+            if len(parts) < 3:
+                continue
+            idx = parts[1]
+            field = '_'.join(parts[2:])
+            participants_data.setdefault(idx, {})[field] = value
+    return team_name, reg_type, participants_data, req.files
+
+
+@app.route('/api/external/register', methods=['POST', 'OPTIONS'])
+def api_external_register():
+    """
+    Приём заявки со стороннего сайта.
+
+    Пример JSON:
+    {
+      "api_key": "...",
+      "team_name": "Танкисты",
+      "reg_type": "Командная",
+      "participants": [
+        {"full_name": "Иванов Иван Иванович", "dob": "2000-01-01",
+         "phone": "+79990000000", "city": "Кемерово", "email": "a@b.c"}
+      ]
+    }
+
+    Пример form-data: participant_1_full_name=..., participant_1_dob=...
+    """
+    # CORS preflight
+    if request.method == 'OPTIONS':
+        resp = make_response('', 204)
+        resp.headers['Access-Control-Allow-Origin'] = '*'
+        resp.headers['Access-Control-Allow-Methods'] = 'POST, OPTIONS'
+        resp.headers['Access-Control-Allow-Headers'] = 'Content-Type, X-API-Key'
+        return resp
+
+    if not _api_auth_ok(request):
+        return jsonify({'error': 'unauthorized', 'message': 'Неверный или отсутствующий api_key'}), 401
+
+    team_name, reg_type, participants_data, files = _parse_participants_payload(request)
+
+    if reg_type not in ('Командная', 'Индивидуальная'):
+        reg_type = 'Командная'
+
+    if reg_type == 'Командная' and contains_bad_words(team_name):
+        return jsonify({'error': 'bad_words', 'message': 'Название команды содержит недопустимые слова'}), 400
+
+    if not participants_data:
+        return jsonify({'error': 'empty', 'message': 'Не передан ни один участник'}), 400
+
+    all_errors = []
+    for idx, data in participants_data.items():
+        errs, _ = validate_participant_data(data, idx, files)
+        all_errors.extend(errs)
+    if all_errors:
+        return jsonify({'error': 'validation', 'details': all_errors}), 400
+
+    client_ip = get_client_ip()
+    now = kemerovo_now()
+
+    new_team = Team(name=team_name, reg_type=reg_type)
+    db.session.add(new_team)
+    db.session.flush()
+
+    created_participants = []
+    for idx, data in participants_data.items():
+        dis_file = files.get(f'participant_{idx}_disability_proof') if files else None
+        dis_filename = None
+        if dis_file and dis_file.filename:
+            dis_filename = secure_filename(f"team{new_team.id}_p{idx}_dis_{dis_file.filename}")
+            dis_file.save(os.path.join(app.config['UPLOAD_FOLDER'], dis_filename))
+
+        svo_file = files.get(f'participant_{idx}_svo_proof') if files else None
+        svo_filename = None
+        if svo_file and svo_file.filename:
+            svo_filename = secure_filename(f"team{new_team.id}_p{idx}_svo_{svo_file.filename}")
+            svo_file.save(os.path.join(app.config['UPLOAD_FOLDER'], svo_filename))
+
+        raw_dob = data.get('dob', '')
+        formatted_dob = raw_dob
+        if raw_dob and len(raw_dob) == 10:
+            try:
+                formatted_dob = datetime.strptime(raw_dob, '%Y-%m-%d').strftime('%d.%m.%Y')
+            except ValueError:
+                pass
+
+        agrees_pd = data.get('agrees_pd') == 'on'
+        agrees_conf = data.get('agrees_confirmations') == 'on'
+        agrees_rules = data.get('agrees_rules') == 'on'
+
+        try:
+            idx_int = int(idx)
+        except (TypeError, ValueError):
+            idx_int = -1
+        is_captain = (idx_int == 1 and reg_type == 'Командная')
+
+        p = Participant(
+            team_id=new_team.id,
+            is_captain=is_captain,
+            full_name=data.get('full_name', '').strip(),
+            dob=formatted_dob,
+            phone=data.get('phone', '').strip(),
+            city=data.get('city', '').strip(),
+            email=data.get('email', '').strip(),
+            has_disability=data.get('has_disability', 'Нет'),
+            disability_category=data.get('disability_category', ''),
+            disability_proof_file=dis_filename,
+            is_svo=data.get('is_svo', 'Нет'),
+            svo_proof_file=svo_filename,
+            is_minor_consent=(data.get('is_minor_consent') == 'on'),
+            agrees_pd=agrees_pd, agrees_pd_at=(now if agrees_pd else None),
+            agrees_confirmations=agrees_conf, agrees_confirmations_at=(now if agrees_conf else None),
+            agrees_rules=agrees_rules, agrees_rules_at=(now if agrees_rules else None),
+            consent_ip=client_ip,
+        )
+        db.session.add(p)
+        created_participants.append(p)
+
+    try:
+        db.session.commit()
+        app.logger.info(
+            f'[EXTERNAL API] Заявка #{new_team.id} "{new_team.name}" '
+            f'({len(created_participants)} уч.) от IP {client_ip}'
+        )
+        return jsonify({
+            'success': True,
+            'team_id': new_team.id,
+            'team_name': new_team.name,
+            'participants_count': len(created_participants),
+            'participant_ids': [p.id for p in created_participants],
+        }), 201
+    except Exception as e:
+        db.session.rollback()
+        app.logger.exception('[EXTERNAL API] Ошибка сохранения заявки')
+        return jsonify({'error': 'server_error', 'message': str(e)}), 500
 
 
 if __name__ == '__main__':

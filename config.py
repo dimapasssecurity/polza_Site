@@ -39,6 +39,11 @@ class Config:
     YANDEX_METRIKA_TOKEN = os.environ.get('YANDEX_METRIKA_TOKEN', '')
     YANDEX_METRIKA_COUNTER_ID = os.environ.get('YANDEX_METRIKA_COUNTER_ID', '')
 
+    # === ВНЕШНИЙ API: приём заявок со сторонних сайтов (опционально) ===
+    # Если ключ не задан — маршрут /api/external/register отвечает 401.
+    # Ключ должен быть длинным случайным (например, 32+ hex-символа).
+    EXTERNAL_API_KEY = os.environ.get('EXTERNAL_API_KEY', '')
+
     # Проверка пароля админа: минимум 8 символов, иначе — ошибка на старте
     @classmethod
     def validate(cls):
@@ -50,6 +55,14 @@ class Config:
         if cls.ADMIN_PASSWORD in ('123456', 'password', 'admin', 'qwerty'):
             raise RuntimeError(
                 'ADMIN_PASSWORD слишком простой. Задайте надёжный пароль в .env'
+            )
+
+        # Если внешний API включён — ключ должен быть достаточно длинным
+        if cls.EXTERNAL_API_KEY and len(cls.EXTERNAL_API_KEY) < 16:
+            raise RuntimeError(
+                'EXTERNAL_API_KEY слишком короткий (минимум 16 символов). '
+                'Сгенерируйте случайный ключ, например: python -c '
+                '"import secrets; print(secrets.token_hex(32))"'
             )
 
 
