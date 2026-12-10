@@ -1,0 +1,1368 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Админ-панель турнира</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <style>
+    :root {
+      --ink: #1a2332;
+      --ink-soft: #4a5568;
+      --muted: #6b7a8f;
+      --line: #dde3ea;
+      --surface: #ffffff;
+      --canvas: #f4f6f9;
+      --accent: #0b2545;
+      --accent-2: #14395f;
+      --teal: #0e7c74;
+      --teal-soft: #e8f4f3;
+      --danger: #b42318;
+      --danger-soft: #fef3f2;
+      --warn: #a15c00;
+      --warn-soft: #fff8e6;
+      --ok: #0e6b3d;
+      --ok-soft: #eaf6ef;
+      --svo: #a0521a;
+      --svo-soft: #fdf2e7;
+    }
+
+    * { -webkit-font-smoothing: antialiased; }
+
+    body {
+      background-color: var(--canvas);
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      color: var(--ink);
+      font-size: 0.925rem;
+    }
+
+    @keyframes fadeInUp { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    @keyframes slideInRight { from { opacity: 0; transform: translateX(24px); } to { opacity: 1; transform: translateX(0); } }
+    @keyframes rowFadeOut { from { opacity: 1; } to { opacity: 0; background: var(--danger-soft); } }
+    @keyframes modalZoomIn { from { transform: scale(0.97); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
+    .animate-fade-in { animation: fadeInUp 0.35s ease-out forwards; opacity: 0; }
+    .animate-fade-in-delay-1 { animation: fadeInUp 0.35s ease-out 0.08s forwards; opacity: 0; }
+    .animate-fade-in-delay-2 { animation: fadeInUp 0.35s ease-out 0.16s forwards; opacity: 0; }
+
+    /* ---------- Header ---------- */
+    .admin-header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--line);
+      padding: 16px 0;
+      margin-bottom: 28px;
+    }
+    .admin-logo {
+      max-height: 56px;
+      border-radius: 6px;
+      object-fit: contain;
+      border: 1px solid var(--line);
+      padding: 2px;
+      background: #fff;
+    }
+    .admin-header h4 {
+      font-size: 1.15rem;
+      letter-spacing: -0.01em;
+      color: var(--accent) !important;
+    }
+    .admin-header small { font-size: 0.8rem; color: var(--muted); }
+
+    /* ---------- Cards / table ---------- */
+    .card-custom {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      box-shadow: 0 1px 3px rgba(16, 24, 40, 0.04);
+      overflow: hidden;
+      background: var(--surface);
+    }
+    .table thead th {
+      background-color: #f8fafc;
+      color: var(--ink-soft);
+      font-weight: 600;
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      border-bottom: 1px solid var(--line);
+      padding: 12px 16px;
+      white-space: nowrap;
+    }
+    .table tbody td { padding: 12px 16px; border-color: #eef1f5; }
+    .table-hover tbody tr:hover { background-color: #f8fafc; }
+
+    .input-group-text {
+      background: #fff;
+      color: var(--muted);
+      font-size: 0.85rem;
+      border-color: var(--line);
+    }
+    .form-control, .form-select { border-color: var(--line); font-size: 0.9rem; }
+    .form-control:focus, .form-select:focus {
+      border-color: var(--accent-2);
+      box-shadow: 0 0 0 3px rgba(11, 37, 69, 0.08);
+    }
+
+    /* ---------- Buttons ---------- */
+    .btn { border-radius: 6px; font-weight: 600; font-size: 0.85rem; }
+    .btn-primary { background: var(--accent); border-color: var(--accent); }
+    .btn-primary:hover, .btn-primary:focus { background: var(--accent-2); border-color: var(--accent-2); }
+    .btn-info { background: var(--teal); border-color: var(--teal); color: #fff; }
+    .btn-info:hover, .btn-info:focus { background: #0b655e; border-color: #0b655e; color: #fff; }
+    .btn-success { background: var(--ok); border-color: var(--ok); }
+    .btn-success:hover, .btn-success:focus { background: #0a5631; border-color: #0a5631; }
+    .btn-danger { background: var(--danger); border-color: var(--danger); }
+    .btn-danger:hover, .btn-danger:focus { background: #911b12; border-color: #911b12; }
+    .btn-warning { background: #f5c451; border-color: #f5c451; color: #3d2e00; }
+    .btn-warning:hover, .btn-warning:focus { background: #e8b43a; border-color: #e8b43a; color: #3d2e00; }
+    .btn-outline-danger { color: var(--danger); border-color: var(--danger); }
+    .btn-outline-danger:hover { background: var(--danger); color: #fff; }
+    .btn-outline-secondary { color: var(--ink-soft); border-color: var(--line); }
+    .btn-outline-secondary:hover { background: #eef1f5; color: var(--ink); }
+
+    /* ---------- Chips (flat, strict) ---------- */
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      line-height: 1;
+      padding: 4px 8px;
+      border-radius: 4px;
+      margin: 2px;
+      white-space: normal;
+      word-break: break-word;
+      border: 1px solid transparent;
+      letter-spacing: 0.01em;
+    }
+    .chip-red     { background: var(--danger-soft); color: var(--danger); border-color: #f5c2bd; }
+    .chip-orange  { background: var(--warn-soft); color: var(--warn); border-color: #f0d69a; }
+    .chip-green   { background: var(--ok-soft); color: var(--ok); border-color: #b8dfc8; }
+    .chip-blue    { background: #eaf1fb; color: #1e4e8c; border-color: #c3d6ef; }
+    .chip-cyan    { background: var(--teal-soft); color: var(--teal); border-color: #b3ddd9; }
+    .chip-dark    { background: #eef1f5; color: var(--ink); border-color: #cfd6df; }
+    .chip-gray    { background: #f1f3f5; color: var(--ink-soft); border-color: #d6dbe1; }
+    .chip-yellow  { background: #fdf6e3; color: #7a5b00; border-color: #ecd99a; }
+    .chip-purple  { background: #f2eefa; color: #553a92; border-color: #d4c8ea; }
+
+    /* ---------- Document blocks ---------- */
+    .doc-block {
+      margin-top: 10px;
+      padding: 10px;
+      background: #fafbfc;
+      border-radius: 6px;
+      border: 1px solid var(--line);
+    }
+    .doc-block.svo-doc { background: var(--svo-soft); border-color: #ecd0b3; }
+    .doc-block-label {
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      font-weight: 700;
+      color: var(--muted);
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .doc-block.svo-doc .doc-block-label { color: var(--svo); }
+    .doc-thumb {
+      display: inline-block;
+      max-height: 110px;
+      max-width: 170px;
+      object-fit: cover;
+      border-radius: 4px;
+      border: 1px solid var(--line);
+      transition: box-shadow 0.2s;
+      cursor: pointer;
+      background: #fff;
+    }
+    .doc-thumb:hover { box-shadow: 0 2px 10px rgba(16, 24, 40, 0.14); }
+    .doc-missing { font-size: 0.8rem; font-style: italic; color: var(--danger); }
+    .doc-missing-svo { font-size: 0.8rem; font-style: italic; color: var(--svo); }
+
+    /* ---------- Team summary ---------- */
+    .team-summary-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding: 10px 12px;
+      background: #f8fafc;
+      border-radius: 6px;
+      border: 1px solid var(--line);
+    }
+    .team-summary-chips .chip { font-size: 0.75rem; }
+    .row-highlight { background-color: #fffbea !important; }
+    .modal.show .modal-dialog { animation: modalZoomIn 0.2s ease-out; }
+
+    /* ---------- Modals ---------- */
+    #teamModal .modal-content,
+    #participantDetailModal .modal-content,
+    #mergeIndividualsModal .modal-content,
+    #deleteConfirmModal .modal-content {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      overflow: hidden;
+      box-shadow: 0 12px 36px rgba(16, 24, 40, 0.18);
+    }
+    #teamModal .modal-header,
+    #participantDetailModal .modal-header,
+    #mergeIndividualsModal .modal-header {
+      background: var(--accent);
+      border-bottom: none;
+      padding: 16px 22px;
+    }
+    #teamModal .modal-header .modal-title,
+    #participantDetailModal .modal-header .modal-title,
+    #mergeIndividualsModal .modal-header .modal-title {
+      font-weight: 600;
+      font-size: 1rem;
+      letter-spacing: 0.01em;
+      color: #fff;
+    }
+    #teamModal .modal-header .modal-title .badge-type {
+      font-size: 0.68rem;
+      font-weight: 600;
+      background: rgba(255, 255, 255, 0.16);
+      color: #fff;
+      padding: 3px 8px;
+      border-radius: 4px;
+      margin-left: 8px;
+      vertical-align: middle;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+    }
+    #teamModal .modal-body,
+    #participantDetailModal .modal-body,
+    #mergeIndividualsModal .modal-body { background: #f8fafc; padding: 22px; }
+    .modal-footer { background: #fff; border-top: 1px solid var(--line); }
+
+    /* ---------- Section nav ---------- */
+    .modal-section-nav {
+      display: flex;
+      gap: 4px;
+      background: #fff;
+      border-radius: 6px;
+      padding: 4px;
+      border: 1px solid var(--line);
+      margin-bottom: 20px;
+    }
+    .modal-section-nav button {
+      flex: 1;
+      border: none;
+      background: transparent;
+      padding: 9px 14px;
+      border-radius: 4px;
+      font-weight: 600;
+      font-size: 0.85rem;
+      color: var(--muted);
+      cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    .modal-section-nav button:hover { background: #f1f4f8; color: var(--ink-soft); }
+    .modal-section-nav button.active { background: var(--accent); color: #fff; }
+
+    /* ---------- Info tiles ---------- */
+    .team-info-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 12px;
+    }
+    .info-tile {
+      background: #fff;
+      border-radius: 6px;
+      padding: 14px 16px;
+      border: 1px solid var(--line);
+      border-left: 3px solid var(--teal);
+    }
+    .info-tile .info-label {
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      font-weight: 700;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    .info-tile .info-value { font-size: 1rem; font-weight: 700; color: var(--ink); }
+    .info-tile .info-value.team-name { color: var(--accent); }
+
+    /* ---------- Participant cards ---------- */
+    .participant-card-admin {
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      overflow: hidden;
+      transition: box-shadow 0.15s, border-color 0.15s;
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+    }
+    .participant-card-admin:hover {
+      box-shadow: 0 3px 12px rgba(16, 24, 40, 0.09);
+      border-color: #c9d2dc;
+    }
+    .participant-card-admin .pc-head {
+      padding: 12px 14px 10px;
+      border-bottom: 1px solid var(--line);
+      background: #fcfdfe;
+    }
+    .participant-card-admin .pc-name {
+      font-weight: 700;
+      color: var(--ink);
+      font-size: 0.95rem;
+      margin-bottom: 4px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .participant-card-admin .pc-meta { font-size: 0.78rem; color: var(--muted); }
+    .participant-card-admin .pc-body { padding: 12px 14px; flex: 1; }
+    .participant-card-admin .pc-foot { padding: 10px 14px 12px; border-top: 1px solid var(--line); }
+
+    .btn-details {
+      width: 100%;
+      border: 1px solid var(--line);
+      background: #fff;
+      color: var(--accent);
+      font-weight: 600;
+      font-size: 0.8rem;
+      padding: 8px 12px;
+      border-radius: 4px;
+      transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    .btn-details:hover { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .pc-status-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    .pc-status-row .chip { font-size: 0.7rem; }
+
+    /* ---------- Detail sections ---------- */
+    .detail-section {
+      background: #fff;
+      border-radius: 6px;
+      padding: 16px 18px;
+      margin-bottom: 14px;
+      border: 1px solid var(--line);
+      animation: fadeIn 0.25s ease-out;
+    }
+    .detail-section h6 {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      font-weight: 700;
+      color: var(--teal);
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .detail-section.svo-section h6 { color: var(--svo); }
+    .detail-row {
+      display: flex;
+      justify-content: space-between;
+      padding: 7px 0;
+      border-bottom: 1px solid #eef1f5;
+      font-size: 0.88rem;
+      gap: 12px;
+    }
+    .detail-row:last-child { border-bottom: none; }
+    .detail-row .dl { color: var(--muted); font-weight: 600; }
+    .detail-row .dv { color: var(--ink); font-weight: 600; text-align: right; word-break: break-word; }
+    .detail-row .dv a { color: var(--teal); text-decoration: none; }
+    .detail-row .dv a:hover { text-decoration: underline; }
+
+    .age-badge {
+      font-size: 0.7rem;
+      background: #eef1f5;
+      color: var(--ink-soft);
+      padding: 2px 7px;
+      border-radius: 3px;
+      font-weight: 600;
+    }
+
+    /* ---------- Pagination ---------- */
+    .pagination-controls {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      padding: 14px 16px;
+      background: #fcfdfe;
+      border-top: 1px solid var(--line);
+    }
+    .pagination .page-link {
+      color: var(--ink-soft);
+      border-color: var(--line);
+      font-size: 0.82rem;
+      border-radius: 4px !important;
+      margin: 0 1px;
+    }
+    .pagination .page-link:hover { background: #eef1f5; color: var(--ink); }
+    .pagination .page-item.active .page-link { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .pagination .page-item.disabled .page-link { color: #b0b8c1; }
+
+    /* ---------- Misc ---------- */
+    .row-removing { animation: rowFadeOut 0.3s ease-out forwards; pointer-events: none; }
+    .action-buttons { display: flex; gap: 6px; flex-wrap: wrap; }
+    .action-buttons .btn { transition: background 0.15s ease, border-color 0.15s ease; }
+    .action-buttons .btn:hover { transform: none; }
+
+    /* ---------- Merge modal ---------- */
+    #mergeIndividualsModal .merge-list {
+      max-height: 340px;
+      overflow-y: auto;
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+    }
+    #mergeIndividualsModal .merge-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 10px 14px;
+      border-bottom: 1px solid #eef1f5;
+      margin: 0;
+    }
+    #mergeIndividualsModal .merge-item:last-child { border-bottom: none; }
+    #mergeIndividualsModal .merge-item:hover { background: #f8fafc; }
+    #mergeIndividualsModal .merge-item .form-check-input { margin-top: 3px; }
+    #mergeIndividualsModal .merge-item .merge-name { font-weight: 700; color: var(--ink); font-size: 0.9rem; }
+    #mergeIndividualsModal .merge-item .merge-meta { font-size: 0.78rem; color: var(--muted); }
+    #mergeIndividualsModal .merge-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+    #mergeIndividualsModal .merge-toolbar .btn { font-size: 0.82rem; }
+    #mergeIndividualsModal .merge-summary {
+      background: var(--teal-soft);
+      border: 1px solid #b3ddd9;
+      border-radius: 6px;
+      padding: 12px 16px;
+      font-size: 0.88rem;
+      color: var(--accent);
+      margin-top: 14px;
+    }
+    #mergeIndividualsModal .merge-summary strong { color: var(--teal); }
+    #mergeIndividualsModal .merge-empty { padding: 40px; text-align: center; color: var(--muted); }
+
+    /* ---------- Responsive ---------- */
+    @media (max-width: 767.98px) {
+      .admin-header { padding: 12px 0; margin-bottom: 18px; }
+      .admin-header .container { flex-direction: column; align-items: stretch !important; gap: 12px !important; }
+      .admin-logo { max-height: 48px; }
+      .admin-header h4 { font-size: 1.05rem; }
+      .container.pb-5 { padding-bottom: 2rem !important; }
+      .row.g-3.mb-4 > .col-md-8, .row.g-3.mb-4 > .col-md-4 { width: 100%; }
+      .table-responsive { overflow-x: visible; }
+      #teamsTable thead { display: none; }
+      #teamsTable, #teamsTable tbody, #teamsTable tr, #teamsTable td { display: block; width: 100%; }
+      #teamsTable tr.main-row {
+        background: #fff;
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        margin: 10px;
+        padding: 12px 14px;
+        box-shadow: 0 1px 3px rgba(16, 24, 40, 0.04);
+      }
+      #teamsTable tr.main-row td { padding: 6px 0; border: none; }
+      #teamsTable tr.main-row td:nth-child(1) { float: right; font-size: 0.8rem; color: #adb5bd !important; padding-top: 0; }
+      #teamsTable tr.main-row td:nth-child(2) .fw-bold { font-size: 1rem; margin-bottom: 4px; }
+      #teamsTable tr.main-row td:nth-child(5) .action-buttons { flex-direction: column; }
+      #teamsTable tr.main-row td:nth-child(5) .btn,
+      #teamsTable tr.main-row td:nth-child(5) a.btn {
+        width: 100%;
+        justify-content: center !important;
+        padding: 0.5rem 1rem;
+        font-size: 0.9rem;
+        margin-top: 6px;
+      }
+      .pagination-controls { flex-direction: column; align-items: stretch !important; gap: 10px; padding: 12px; }
+      .pagination-controls > div { justify-content: center; }
+      .pagination-controls nav { display: flex; justify-content: center; }
+      .pagination { flex-wrap: wrap; justify-content: center; }
+      .modal-dialog { margin: 0.5rem; max-width: calc(100% - 1rem); }
+      .team-info-grid { grid-template-columns: 1fr; gap: 10px; }
+      .detail-row { flex-direction: column; align-items: flex-start; gap: 4px; padding: 8px 0; font-size: 0.86rem; }
+      .detail-row .dv { text-align: left; width: 100%; }
+      .modal-footer { flex-direction: column; gap: 8px; }
+      .modal-footer .btn { width: 100%; }
+    }
+  </style>
+</head>
+<body>
+<header class="admin-header animate-fade-in">
+  <div class="container d-flex justify-content-between align-items-center flex-wrap gap-3">
+    <div class="d-flex align-items-center gap-3">
+      <img src="https://sun9-72.vkuserphoto.ru/impf/RHhsOhZ9aHuQ7bpQeAI1OilVHHgFKL0BM8EJcw/VtB9PUO_xus.jpg?size=1920x768&quality=95&crop=299,0,1000,400&sign=5afdaa7485a3d3c9f160f24c7478dbdf&type=cover_group"
+           onerror="this.src='https://via.placeholder.com/200x100/0033A0/FFFFFF?text=МГЕР'" alt="Лого" class="admin-logo">
+      <div>
+        <h4 class="mb-0 fw-bold">Панель управления</h4>
+        <small>Онлайн-турнир «Мир Танков»</small>
+      </div>
+    </div>
+    <div class="d-flex gap-2 flex-wrap">
+      <button type="button" class="btn btn-info shadow-sm" data-bs-toggle="modal" data-bs-target="#mergeIndividualsModal">
+        Объединить в команды
+      </button>
+      <a href="{{ url_for('export_excel') }}" class="btn btn-success shadow-sm">Скачать Excel</a>
+      <a href="{{ url_for('logout') }}" class="btn btn-outline-danger">Выйти</a>
+    </div>
+  </div>
+</header>
+
+<div class="container pb-5">
+  <div class="d-flex justify-content-between align-items-center mb-3 animate-fade-in">
+    <h3 class="fw-bold" style="font-size:1.3rem;color:var(--ink);">Зарегистрированные заявки</h3>
+    <span class="badge bg-primary rounded-pill fs-6" id="totalCount">{{ teams | length }} шт.</span>
+  </div>
+
+  <div class="row g-3 mb-4 animate-fade-in-delay-1">
+    <div class="col-md-8">
+      <div class="input-group input-group-lg">
+        <span class="input-group-text border-end-0">Поиск</span>
+        <input type="text" id="searchInput" class="form-control border-start-0" placeholder="Поиск по названию команды или ФИО участника...">
+      </div>
+    </div>
+    <div class="col-md-4">
+      <select id="filterType" class="form-select form-select-lg">
+        <option value="all">Все типы регистрации</option>
+        <option value="Командная">Командная</option>
+        <option value="Индивидуальная">Индивидуальная</option>
+      </select>
+    </div>
+  </div>
+
+  {% if not teams %}
+  <div class="card card-custom p-5 text-center animate-fade-in-delay-2">
+    <h4 class="text-muted">Пока нет ни одной зарегистрированной заявки</h4>
+  </div>
+  {% else %}
+  <div class="card card-custom animate-fade-in-delay-2">
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0" id="teamsTable">
+        <thead>
+        <tr>
+          <th style="width: 5%">#</th>
+          <th style="width: 28%">Команда / Тип</th>
+          <th style="width: 17%">Участников</th>
+          <th style="width: 15%">Дата регистрации</th>
+          <th style="width: 35%">Действия</th>
+        </tr>
+        </thead>
+        <tbody id="tableBody">
+        {% for team in teams %}
+        {% set pnames = team.participants | map(attribute='full_name') | join(' ') | lower %}
+        {% set dis_count = team.participants | selectattr('has_disability', 'equalto', 'Да') | list | length %}
+        {% set svo_count = team.participants | selectattr('is_svo', 'equalto', 'Да') | list | length %}
+        <tr class="main-row"
+            data-team-id="{{ team.id }}"
+            data-team-name="{{ team.name | lower }}"
+            data-reg-type="{{ team.reg_type }}"
+            data-participants="{{ pnames }}">
+          <td class="fw-bold text-muted row-number">{{ loop.index }}</td>
+          <td>
+            <div class="fw-bold text-dark">{{ team.name }}</div>
+            <span class="chip {{ 'chip-cyan' if team.reg_type == 'Индивидуальная' else 'chip-blue' }}">
+              {{ team.reg_type }}
+            </span>
+          </td>
+          <td>
+            <div class="mb-1"><span class="fw-bold text-primary">{{ team.participants | length }}</span> / 5</div>
+            {% if dis_count or svo_count %}
+            <div class="d-flex flex-wrap gap-1">
+              {% if dis_count %}<span class="chip chip-red" style="font-size:0.68rem;">Инвалидность: {{ dis_count }}</span>{% endif %}
+              {% if svo_count %}<span class="chip chip-orange" style="font-size:0.68rem;">СВО: {{ svo_count }}</span>{% endif %}
+            </div>
+            {% endif %}
+          </td>
+          <td class="text-muted small">
+            {{ team.created_at.strftime('%d.%m.%Y') }}<br><span>{{ team.created_at.strftime('%H:%M') }}</span>
+          </td>
+          <td>
+            <div class="action-buttons">
+              <button class="btn btn-sm btn-primary d-flex align-items-center gap-2"
+                      onclick="openTeamModal({{ team.id }})">
+                Показать
+              </button>
+              <a href="{{ url_for('edit_team_index', team_id=team.id) }}"
+                 class="btn btn-sm btn-warning text-dark d-flex align-items-center gap-2">
+                Редактировать
+              </a>
+              <button class="btn btn-sm btn-danger d-flex align-items-center gap-2"
+                      onclick="confirmDeleteTeam({{ team.id }}, '{{ team.name | e }}')">
+                Удалить
+              </button>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+      <div id="noResults" class="text-center p-5 d-none">
+        <h5 class="text-muted">Ничего не найдено по вашему запросу</h5>
+      </div>
+    </div>
+    <div class="pagination-controls">
+      <div class="d-flex align-items-center gap-2">
+        <label for="pageSize" class="form-label mb-0 small text-muted">Показывать:</label>
+        <select id="pageSize" class="form-select form-select-sm" style="width:auto;">
+          <option value="10">10</option>
+          <option value="25" selected>25</option>
+          <option value="50">50</option>
+          <option value="100">100</option>
+        </select>
+      </div>
+      <nav aria-label="Пагинация заявок">
+        <ul class="pagination pagination-sm mb-0" id="paginationList"></ul>
+      </nav>
+      <div class="small text-muted" id="pageInfo"></div>
+    </div>
+  </div>
+  {% endif %}
+</div>
+
+<!-- === ШАБЛОНЫ КОНТЕНТА МОДАЛКИ КОМАНДЫ === -->
+{% for team in teams %}
+{% set dis_count = team.participants | selectattr('has_disability', 'equalto', 'Да') | list | length %}
+{% set svo_count = team.participants | selectattr('is_svo', 'equalto', 'Да') | list | length %}
+<div class="d-none" id="modal-content-{{ team.id }}">
+  <div class="modal-section-nav" role="tablist">
+    <button type="button" class="active" data-section="team" onclick="switchModalSection(this, 'team')">О команде</button>
+    <button type="button" data-section="participants" onclick="switchModalSection(this, 'participants')">
+      Участники <span class="badge bg-light text-dark ms-1">{{ team.participants | length }}</span>
+    </button>
+  </div>
+
+  <div class="modal-section-content" data-section="team">
+    <div class="team-info-grid">
+      <div class="info-tile">
+        <div class="info-label">Название команды</div>
+        <div class="info-value team-name">{{ team.name }}</div>
+      </div>
+      <div class="info-tile" style="border-left-color: var(--accent);">
+        <div class="info-label">Тип регистрации</div>
+        <div class="info-value">
+          <span class="chip {{ 'chip-cyan' if team.reg_type == 'Индивидуальная' else 'chip-blue' }}">{{ team.reg_type }}</span>
+        </div>
+      </div>
+      <div class="info-tile" style="border-left-color: #d9a93a;">
+        <div class="info-label">Участников</div>
+        <div class="info-value">{{ team.participants | length }} из 5</div>
+      </div>
+      <div class="info-tile" style="border-left-color: #2f7d4f;">
+        <div class="info-label">Дата подачи заявки</div>
+        <div class="info-value" style="font-size: 0.92rem;">{{ team.created_at.strftime('%d.%m.%Y в %H:%M') }}</div>
+      </div>
+    </div>
+
+    <div class="detail-section mt-3">
+      <h6>Сводка по составу</h6>
+      <div class="team-summary-chips">
+        <span class="chip chip-blue">Всего: {{ team.participants | length }}</span>
+        {% if dis_count %}<span class="chip chip-red">С инвалидностью: {{ dis_count }}</span>{% endif %}
+        {% if svo_count %}<span class="chip chip-orange">Ветеранов СВО: {{ svo_count }}</span>{% endif %}
+        {% if not dis_count and not svo_count %}<span class="chip chip-gray">Без особенностей</span>{% endif %}
+      </div>
+    </div>
+
+    <div class="detail-section mt-3">
+      <h6>Состав команды (кратко)</h6>
+      {% for p in team.participants %}
+      {% set age = calculate_age(p.dob) %}
+      <div class="detail-row">
+        <span class="dl">
+          {% if p.is_captain %}<span class="chip chip-yellow" style="font-size:0.65rem;">Капитан</span> {% endif %}
+          {{ p.full_name }}
+          {% if age is not none %}<span class="age-badge ms-1">{{ plural_years(age) }}</span>{% endif %}
+        </span>
+        <span class="dv d-flex flex-wrap gap-1 justify-content-end">
+          {% if p.has_disability == 'Да' %}<span class="chip chip-red" style="font-size:0.65rem;">Инвалидность</span>{% endif %}
+          {% if p.is_svo == 'Да' %}<span class="chip chip-orange" style="font-size:0.65rem;">СВО</span>{% endif %}
+          {% if p.has_disability != 'Да' and p.is_svo != 'Да' %}<span class="chip chip-gray" style="font-size:0.65rem;">—</span>{% endif %}
+        </span>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="modal-section-content d-none" data-section="participants">
+    <div class="row g-3">
+      {% for p in team.participants %}
+      {% set age = calculate_age(p.dob) %}
+      <div class="col-12 col-md-6 col-lg-4">
+        <div class="participant-card-admin">
+          <div class="pc-head">
+            <div class="pc-name">
+              {{ p.full_name }}
+              {% if p.is_captain %}<span class="chip chip-yellow">Капитан</span>{% else %}<span class="chip chip-gray">Участник</span>{% endif %}
+            </div>
+            <div class="pc-meta">
+              {{ p.city }} &nbsp;•&nbsp; {{ p.dob }}{% if age is not none %} ({{ plural_years(age) }}){% endif %}
+            </div>
+          </div>
+          <div class="pc-body">
+            <div class="small mb-2"><a href="tel:{{ p.phone }}" class="text-decoration-none text-dark fw-semibold">{{ p.phone }}</a></div>
+            <div class="small mb-2 text-truncate">{{ p.email }}</div>
+            <div class="pc-status-row">
+              {% if p.has_disability == 'Да' %}
+              <span class="chip chip-red">Инвалидность</span>
+              {% if p.disability_category %}<span class="chip chip-orange">{{ p.disability_category }}</span>{% endif %}
+              {% endif %}
+              {% if p.is_svo == 'Да' %}<span class="chip chip-orange">СВО</span>{% endif %}
+              {% if p.has_disability != 'Да' and p.is_svo != 'Да' %}<span class="chip chip-gray">Без особенностей</span>{% endif %}
+              {% if age is not none %}<span class="chip chip-purple">{{ age_category(age) }}</span>{% endif %}
+            </div>
+
+            {% if p.has_disability == 'Да' %}
+            {% if p.disability_proof_file %}
+            <div class="doc-block mt-2">
+              <div class="doc-block-label">Документ инвалидности</div>
+              <a href="{{ url_for('uploaded_file', filename=p.disability_proof_file) }}" target="_blank" title="Открыть в полном размере">
+                <img src="{{ url_for('uploaded_file', filename=p.disability_proof_file) }}" alt="Документ инвалидности" class="doc-thumb">
+              </a>
+            </div>
+            {% else %}
+            <div class="doc-block mt-2"><div class="doc-block-label">Документ инвалидности</div><div class="doc-missing">Файл не загружен</div></div>
+            {% endif %}
+            {% endif %}
+
+            {% if p.is_svo == 'Да' %}
+            {% if p.svo_proof_file %}
+            <div class="doc-block svo-doc mt-2">
+              <div class="doc-block-label">Документ СВО</div>
+              <a href="{{ url_for('uploaded_file', filename=p.svo_proof_file) }}" target="_blank" title="Открыть в полном размере">
+                <img src="{{ url_for('uploaded_file', filename=p.svo_proof_file) }}" alt="Документ СВО" class="doc-thumb">
+              </a>
+            </div>
+            {% else %}
+            <div class="doc-block svo-doc mt-2"><div class="doc-block-label">Документ СВО</div><div class="doc-missing-svo">Файл не загружен</div></div>
+            {% endif %}
+            {% endif %}
+          </div>
+          <div class="pc-foot">
+            <button type="button" class="btn-details"
+                    data-participant-index="{{ loop.index0 }}"
+                    data-team-id="{{ team.id }}"
+                    onclick="openParticipantDetail(this)">
+              Подробнее об участнике
+            </button>
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  {% for p in team.participants %}
+  {% set age = calculate_age(p.dob) %}
+  <div class="d-none participant-data"
+       data-team-id="{{ team.id }}"
+       data-index="{{ loop.index0 }}"
+       data-full-name="{{ p.full_name }}"
+       data-is-captain="{{ 'Да' if p.is_captain else 'Нет' }}"
+       data-city="{{ p.city }}"
+       data-dob="{{ p.dob }}"
+       data-age="{{ age if age is not none else '' }}"
+       data-age-plural="{{ plural_years(age) if age is not none else '' }}"
+       data-age-category="{{ age_category(age) if age is not none else '' }}"
+       data-phone="{{ p.phone }}"
+       data-email="{{ p.email }}"
+       data-has-disability="{{ p.has_disability }}"
+       data-disability-category="{{ p.disability_category or '' }}"
+       data-disability-proof="{{ p.disability_proof_file or '' }}"
+       data-is-svo="{{ p.is_svo }}"
+       data-svo-proof="{{ p.svo_proof_file or '' }}"
+       data-is-minor-consent="{{ 'Да' if p.is_minor_consent else 'Нет' }}"
+       data-agrees-pd="{{ 'Да' if p.agrees_pd else 'Нет' }}"
+       data-agrees-pd-at="{{ p.agrees_pd_at.strftime('%d.%m.%Y %H:%M') if p.agrees_pd_at else '' }}"
+       data-agrees-conf="{{ 'Да' if p.agrees_confirmations else 'Нет' }}"
+       data-agrees-conf-at="{{ p.agrees_confirmations_at.strftime('%d.%m.%Y %H:%M') if p.agrees_confirmations_at else '' }}"
+       data-agrees-rules="{{ 'Да' if p.agrees_rules else 'Нет' }}"
+       data-agrees-rules-at="{{ p.agrees_rules_at.strftime('%d.%m.%Y %H:%M') if p.agrees_rules_at else '' }}"
+       data-consent-ip="{{ p.consent_ip or '' }}"
+       data-team-name="{{ team.name }}"></div>
+  {% endfor %}
+</div>
+{% endfor %}
+
+<!-- === МОДАЛКА КОМАНДЫ === -->
+<div class="modal fade" id="teamModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-xl modal-dialog-scrollable">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="teamModalTitle">Информация о команде</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Закрыть"></button>
+      </div>
+      <div class="modal-body" id="teamModalBody"></div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Закрыть</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- === МОДАЛКА УЧАСТНИКА === -->
+<div class="modal fade" id="participantDetailModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-scrollable">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="participantDetailTitle">Информация об участнике</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Закрыть"></button>
+      </div>
+      <div class="modal-body" id="participantDetailBody"></div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Закрыть</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- === МОДАЛКА ПОДТВЕРЖДЕНИЯ УДАЛЕНИЯ === -->
+<div class="modal fade" id="deleteConfirmModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header" style="background: var(--danger);">
+        <h5 class="modal-title">Подтверждение удаления</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <p class="mb-0" id="deleteConfirmText">Вы уверены, что хотите удалить эту заявку?</p>
+        <p class="text-muted small mt-2 mb-0">Это действие нельзя отменить. ID оставшихся заявок будут автоматически перенумерованы.</p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Отмена</button>
+        <button type="button" class="btn btn-danger" id="confirmDeleteBtn">Удалить</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- === МОДАЛКА ОБЪЕДИНЕНИЯ ИНДИВИДУАЛЬНЫХ УЧАСТНИКОВ === -->
+<div class="modal fade" id="mergeIndividualsModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-scrollable">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">Объединение индивидуальных участников в команды</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div class="row g-3 mb-3">
+          <div class="col-md-4">
+            <label class="form-label fw-semibold">Размер команды</label>
+            <select id="mergeTeamSize" class="form-select">
+              <option value="2">до 2 человек</option>
+              <option value="3">до 3 человек</option>
+              <option value="4">до 4 человек</option>
+              <option value="5" selected>до 5 человек</option>
+              <option value="6">до 6 человек</option>
+              <option value="10">до 10 человек</option>
+            </select>
+          </div>
+          <div class="col-md-8">
+            <label class="form-label fw-semibold">Шаблон названия команды</label>
+            <input type="text" id="mergeTeamNamePattern" class="form-control" value="Сборная {n}" placeholder="Например: Сборная {n}">
+            <div class="form-text">Используйте <code>{n}</code> для номера команды.</div>
+          </div>
+        </div>
+        <div class="form-check mb-3">
+          <input class="form-check-input" type="checkbox" id="mergeMakeCaptain" checked>
+          <label class="form-check-label" for="mergeMakeCaptain">
+            Назначать первого участника в каждой новой команде капитаном
+          </label>
+        </div>
+
+        <div class="merge-toolbar">
+          <button type="button" class="btn btn-outline-secondary btn-sm" id="mergeSelectAll">Выбрать всех</button>
+          <button type="button" class="btn btn-outline-secondary btn-sm" id="mergeClearAll">Снять выбор</button>
+          <input type="text" id="mergeSearch" class="form-control form-control-sm ms-auto" style="max-width: 240px;" placeholder="Поиск по ФИО / команде...">
+        </div>
+
+        {% if individual_participants %}
+        <div class="merge-list" id="mergeList">
+          {% for p in individual_participants %}
+          <label class="merge-item" data-search="{{ (p.full_name ~ ' ' ~ p.team_name) | lower }}">
+            <input class="form-check-input merge-checkbox" type="checkbox" value="{{ p.participant_id }}">
+            <div>
+              <div class="merge-name">
+                {{ p.full_name }}
+                {% if p.is_captain %}<span class="chip chip-yellow" style="font-size:0.65rem;">Капитан</span>{% endif %}
+                {% if p.has_disability == 'Да' %}<span class="chip chip-red" style="font-size:0.65rem;">Инвалидность</span>{% endif %}
+                {% if p.is_svo == 'Да' %}<span class="chip chip-orange" style="font-size:0.65rem;">СВО</span>{% endif %}
+              </div>
+              <div class="merge-meta">
+                Заявка: {{ p.team_name }} &nbsp;•&nbsp; {{ p.city }} &nbsp;•&nbsp;
+                {% if p.age is not none %}{{ p.age }} лет{% endif %}
+              </div>
+            </div>
+          </label>
+          {% endfor %}
+        </div>
+        <div class="merge-summary" id="mergeSummary">
+          Выбрано: <strong>0</strong> участников. Будет создано команд: <strong>0</strong>.
+        </div>
+        {% else %}
+        <div class="merge-empty">
+          <h6 class="text-muted">Нет индивидуальных участников</h6>
+          <p class="small mb-0">Все участники уже распределены по командам или индивидуальных заявок нет.</p>
+        </div>
+        {% endif %}
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Отмена</button>
+        <button type="button" class="btn btn-info" id="mergeConfirmBtn" {% if not individual_participants %}disabled{% endif %}>
+          Объединить
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+  let teamModal, participantDetailModal, deleteConfirmModal;
+  let currentPage = 1;
+  let pageSize = 25;
+  let filteredRows = [];
+  let pendingDeleteTeamId = null;
+
+  document.addEventListener('DOMContentLoaded', function () {
+    teamModal = new bootstrap.Modal(document.getElementById('teamModal'));
+    participantDetailModal = new bootstrap.Modal(document.getElementById('participantDetailModal'));
+    deleteConfirmModal = new bootstrap.Modal(document.getElementById('deleteConfirmModal'));
+
+    rebuildFilteredRows();
+    renderPagination();
+
+    document.getElementById('searchInput').addEventListener('input', () => { currentPage = 1; applyFilters(); });
+    document.getElementById('filterType').addEventListener('change', () => { currentPage = 1; applyFilters(); });
+    document.getElementById('pageSize').addEventListener('change', (e) => {
+      pageSize = parseInt(e.target.value, 10);
+      currentPage = 1;
+      applyFilters();
+    });
+
+    initMergeModal();
+  });
+
+  function escapeHtml(str) {
+    if (str == null) return '';
+    return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+
+  function rebuildFilteredRows() {
+    filteredRows = Array.from(document.querySelectorAll('.main-row'));
+  }
+
+  function applyFilters() {
+    const term = document.getElementById('searchInput').value.toLowerCase().trim();
+    const typeVal = document.getElementById('filterType').value;
+    const rows = Array.from(document.querySelectorAll('.main-row'));
+
+    filteredRows = rows.filter(row => {
+      const name = row.getAttribute('data-team-name') || '';
+      const type = row.getAttribute('data-reg-type') || '';
+      const parts = row.getAttribute('data-participants') || '';
+      const matchesSearch = name.includes(term) || parts.includes(term);
+      const matchesType = typeVal === 'all' || type === typeVal;
+      return matchesSearch && matchesType;
+    });
+
+    rows.forEach(r => { r.style.display = 'none'; r.classList.remove('row-highlight'); });
+
+    const totalPages = Math.max(1, Math.ceil(filteredRows.length / pageSize));
+    if (currentPage > totalPages) currentPage = totalPages;
+
+    const start = (currentPage - 1) * pageSize;
+    const end = start + pageSize;
+    filteredRows.slice(start, end).forEach(row => {
+      row.style.display = '';
+      const parts = row.getAttribute('data-participants') || '';
+      const name = row.getAttribute('data-team-name') || '';
+      row.classList.toggle('row-highlight', term.length > 2 && parts.includes(term) && !name.includes(term));
+    });
+
+    document.getElementById('noResults').classList.toggle('d-none', filteredRows.length !== 0);
+    document.getElementById('totalCount').textContent = filteredRows.length + ' шт.';
+    renderPagination();
+  }
+
+  function renderPagination() {
+    const totalPages = Math.max(1, Math.ceil(filteredRows.length / pageSize));
+    const list = document.getElementById('paginationList');
+    const info = document.getElementById('pageInfo');
+    list.innerHTML = '';
+
+    const makeItem = (label, page, disabled, active) => {
+      const li = document.createElement('li');
+      li.className = 'page-item' + (disabled ? ' disabled' : '') + (active ? ' active' : '');
+      const a = document.createElement('button');
+      a.className = 'page-link';
+      a.type = 'button';
+      a.textContent = label;
+      if (!disabled && !active) a.addEventListener('click', () => { currentPage = page; applyFilters(); });
+      li.appendChild(a);
+      return li;
+    };
+
+    list.appendChild(makeItem('«', currentPage - 1, currentPage === 1, false));
+    const pagesToShow = new Set();
+    pagesToShow.add(1);
+    pagesToShow.add(totalPages);
+    for (let p = currentPage - 2; p <= currentPage + 2; p++) {
+      if (p >= 1 && p <= totalPages) pagesToShow.add(p);
+    }
+    const sorted = Array.from(pagesToShow).sort((a, b) => a - b);
+    let prev = 0;
+    sorted.forEach(p => {
+      if (p - prev > 1) {
+        const li = document.createElement('li');
+        li.className = 'page-item disabled';
+        li.innerHTML = '<span class="page-link">…</span>';
+        list.appendChild(li);
+      }
+      list.appendChild(makeItem(String(p), p, false, p === currentPage));
+      prev = p;
+    });
+    list.appendChild(makeItem('»', currentPage + 1, currentPage === totalPages, false));
+
+    const start = filteredRows.length ? (currentPage - 1) * pageSize + 1 : 0;
+    const end = Math.min(currentPage * pageSize, filteredRows.length);
+    info.textContent = `Показано ${start}–${end} из ${filteredRows.length}`;
+  }
+
+  function openTeamModal(id) {
+    const src = document.getElementById('modal-content-' + id);
+    if (!src) return;
+    const teamNameEl = src.querySelector('.info-value.team-name');
+    const typeChip = src.querySelector('.info-value .chip');
+    let titleHtml = '';
+    if (teamNameEl) titleHtml += escapeHtml(teamNameEl.textContent.trim());
+    if (typeChip) titleHtml += `<span class="badge-type">${escapeHtml(typeChip.textContent.trim())}</span>`;
+    document.getElementById('teamModalTitle').innerHTML = titleHtml || 'Информация о команде';
+    document.getElementById('teamModalBody').innerHTML = src.innerHTML;
+
+    const body = document.getElementById('teamModalBody');
+    const navButtons = body.querySelectorAll('.modal-section-nav button');
+    const sections = body.querySelectorAll('.modal-section-content');
+    navButtons.forEach(b => b.classList.remove('active'));
+    sections.forEach(s => s.classList.add('d-none'));
+    if (navButtons[0]) navButtons[0].classList.add('active');
+    if (sections[0]) sections[0].classList.remove('d-none');
+    teamModal.show();
+  }
+
+  function switchModalSection(btn, section) {
+    const body = btn.closest('.modal-body');
+    if (!body) return;
+    body.querySelectorAll('.modal-section-nav button').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    body.querySelectorAll('.modal-section-content').forEach(s => {
+      s.classList.toggle('d-none', s.getAttribute('data-section') !== section);
+    });
+  }
+
+  function renderDocument(filename, label) {
+    if (!filename) return `<div class="doc-missing">Файл не загружен</div>`;
+    const url = `/uploads/${encodeURIComponent(filename)}`;
+    const ext = filename.split('.').pop().toLowerCase();
+    const isImage = ['jpg', 'jpeg', 'png', 'webp', 'gif'].includes(ext);
+
+    if (isImage) {
+      return `
+        <div class="doc-block text-center mt-2">
+          <div class="doc-block-label">${label}</div>
+          <a href="${url}" target="_blank">
+            <img src="${url}" alt="${label}" class="doc-thumb" style="max-height:220px; max-width:100%;">
+          </a>
+        </div>`;
+    } else {
+      return `
+        <div class="doc-block text-center mt-2">
+          <div class="doc-block-label">${label}</div>
+          <a href="${url}" target="_blank" class="btn btn-sm btn-outline-secondary mt-2">
+            Открыть файл (${ext.toUpperCase()})
+          </a>
+        </div>`;
+    }
+  }
+
+  function openParticipantDetail(btn) {
+    const teamId = btn.getAttribute('data-team-id');
+    const index = btn.getAttribute('data-participant-index');
+    const body = document.getElementById('teamModalBody');
+    let dataEl = null;
+    body.querySelectorAll('.participant-data').forEach(el => {
+      if (el.getAttribute('data-team-id') === String(teamId) && el.getAttribute('data-index') === String(index)) {
+        dataEl = el;
+      }
+    });
+
+    if (!dataEl) return;
+    const d = dataEl.dataset;
+    const hasDis = d.hasDisability === 'Да';
+    const hasSvo = d.isSvo === 'Да';
+    const disProof = d.disabilityProof;
+    const svoProof = d.svoProof;
+
+    let title = escapeHtml(d.fullName);
+    if (d.isCaptain === 'Да') title += ' <span class="badge-type" style="background:#f5c451;color:#3d2e00;">Капитан</span>';
+    document.getElementById('participantDetailTitle').innerHTML = title;
+
+    let html = '';
+    html += `
+      <div class="detail-section">
+        <h6>Личные данные</h6>
+        <div class="detail-row"><span class="dl">ФИО</span><span class="dv">${escapeHtml(d.fullName)}</span></div>
+        <div class="detail-row"><span class="dl">Дата рождения</span><span class="dv">${escapeHtml(d.dob)}${d.age ? ' (' + escapeHtml(d.agePlural) + ')' : ''}</span></div>
+        <div class="detail-row"><span class="dl">Возрастная группа</span><span class="dv">${d.ageCategory ? '<span class="chip chip-purple">' + escapeHtml(d.ageCategory) + '</span>' : '—'}</span></div>
+        <div class="detail-row"><span class="dl">Город</span><span class="dv">${escapeHtml(d.city)}</span></div>
+        <div class="detail-row"><span class="dl">Телефон</span><span class="dv"><a href="tel:${escapeHtml(d.phone)}">${escapeHtml(d.phone)}</a></span></div>
+        <div class="detail-row"><span class="dl">Email</span><span class="dv"><a href="mailto:${escapeHtml(d.email)}">${escapeHtml(d.email)}</a></span></div>
+        <div class="detail-row"><span class="dl">Роль в команде</span><span class="dv">${d.isCaptain === 'Да' ? 'Капитан' : 'Участник'}</span></div>
+      </div>`;
+
+    html += `<div class="detail-section"><h6>Инвалидность</h6>
+      <div class="detail-row"><span class="dl">Наличие</span><span class="dv">${hasDis ? '<span class="chip chip-red">Да</span>' : '<span class="chip chip-gray">Нет</span>'}</span></div>`;
+    if (hasDis) {
+      html += `<div class="detail-row"><span class="dl">Категория</span><span class="dv">${escapeHtml(d.disabilityCategory || '—')}</span></div>`;
+      html += `<div class="detail-row"><span class="dl">Документ</span><span class="dv">${renderDocument(disProof, 'Документ инвалидности')}</span></div>`;
+    }
+    html += `</div>`;
+
+    html += `<div class="detail-section svo-section"><h6>Статус ветерана СВО</h6>
+      <div class="detail-row"><span class="dl">Наличие</span><span class="dv">${hasSvo ? '<span class="chip chip-orange">Да</span>' : '<span class="chip chip-gray">Нет</span>'}</span></div>`;
+    if (hasSvo) {
+      html += `<div class="detail-row"><span class="dl">Документ</span><span class="dv">${renderDocument(svoProof, 'Документ СВО')}</span></div>`;
+    }
+    html += `</div>`;
+
+    html += `
+      <div class="detail-section">
+        <h6>Согласия</h6>
+        <div class="detail-row"><span class="dl">Согласие законного представителя</span><span class="dv">${d.isMinorConsent === 'Да' ? '<span class="chip chip-green">Да</span>' : '<span class="chip chip-gray">Нет</span>'}</span></div>
+        <div class="detail-row"><span class="dl">Согласие ПД</span><span class="dv">${d.agreesPd === 'Да' ? '<span class="chip chip-green">Да</span>' : '<span class="chip chip-gray">Нет</span>'}${d.agreesPdAt ? '<br><small class="text-muted">' + escapeHtml(d.agreesPdAt) + '</small>' : ''}</span></div>
+        <div class="detail-row"><span class="dl">Согласие подтверждений</span><span class="dv">${d.agreesConf === 'Да' ? '<span class="chip chip-green">Да</span>' : '<span class="chip chip-gray">Нет</span>'}${d.agreesConfAt ? '<br><small class="text-muted">' + escapeHtml(d.agreesConfAt) + '</small>' : ''}</span></div>
+        <div class="detail-row"><span class="dl">Согласие с Положением</span><span class="dv">${d.agreesRules === 'Да' ? '<span class="chip chip-green">Да</span>' : '<span class="chip chip-gray">Нет</span>'}${d.agreesRulesAt ? '<br><small class="text-muted">' + escapeHtml(d.agreesRulesAt) + '</small>' : ''}</span></div>
+        <div class="detail-row"><span class="dl">IP согласия</span><span class="dv">${escapeHtml(d.consentIp || '—')}</span></div>
+      </div>
+      <div class="detail-section"><h6>Команда</h6>
+        <div class="detail-row"><span class="dl">Название</span><span class="dv">${escapeHtml(d.teamName)}</span></div>
+      </div>`;
+
+    document.getElementById('participantDetailBody').innerHTML = html;
+    participantDetailModal.show();
+  }
+
+  function confirmDeleteTeam(teamId, teamName) {
+    pendingDeleteTeamId = teamId;
+    document.getElementById('deleteConfirmText').innerHTML = `Вы уверены, что хотите удалить заявку <strong>«${escapeHtml(teamName)}»</strong>?`;
+    deleteConfirmModal.show();
+  }
+
+  document.getElementById('confirmDeleteBtn').addEventListener('click', function () {
+    if (!pendingDeleteTeamId) return;
+    const btn = this;
+    const origText = btn.textContent;
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Удаление...';
+
+    fetch('/admin/api/team/' + pendingDeleteTeamId + '/delete', { method: 'POST' })
+      .then(r => r.json())
+      .then(data => {
+      if (data.success) {
+        deleteConfirmModal.hide();
+        const row = document.querySelector(`.main-row[data-team-id="${pendingDeleteTeamId}"]`);
+        if (row) {
+          row.classList.add('row-removing');
+          setTimeout(() => {
+            row.remove();
+            rebuildFilteredRows();
+            applyFilters();
+          }, 300);
+        }
+        showToast('Заявка удалена, ID перенумерованы', 'success');
+        setTimeout(() => location.reload(), 900);
+      } else {
+        showToast('Ошибка: ' + (data.error || 'неизвестно'), 'danger');
+        btn.disabled = false;
+        btn.textContent = origText;
+      }
+    })
+      .catch(err => {
+      showToast('Ошибка сети: ' + err.message, 'danger');
+      btn.disabled = false;
+      btn.textContent = origText;
+    });
+  });
+
+  function showToast(message, type = 'success') {
+    const container = document.getElementById('toastContainer') || (() => {
+      const c = document.createElement('div');
+      c.id = 'toastContainer';
+      c.style.cssText = 'position:fixed;top:20px;right:20px;z-index:9999;display:flex;flex-direction:column;gap:8px;';
+      document.body.appendChild(c);
+      return c;
+    })();
+    const toast = document.createElement('div');
+    toast.className = `alert alert-${type} shadow-lg`;
+    toast.style.cssText = `animation: slideInRight 0.25s ease-out; margin: 0; border-radius: 6px; padding: 12px 18px; font-weight: 600; min-width: 250px; border: 1px solid rgba(0,0,0,0.06); font-size:0.88rem;`;
+    toast.textContent = message;
+    container.appendChild(toast);
+    setTimeout(() => {
+      toast.style.transition = 'all 0.25s ease';
+      toast.style.opacity = '0';
+      toast.style.transform = 'translateX(24px)';
+      setTimeout(() => toast.remove(), 250);
+    }, 3000);
+  }
+
+  /* ================== ЛОГИКА МОДАЛКИ ОБЪЕДИНЕНИЯ ================== */
+  function initMergeModal() {
+    const modalEl = document.getElementById('mergeIndividualsModal');
+    if (!modalEl) return;
+
+    const list = document.getElementById('mergeList');
+    const summary = document.getElementById('mergeSummary');
+    const searchInput = document.getElementById('mergeSearch');
+    const sizeSelect = document.getElementById('mergeTeamSize');
+    const makeCaptainCheckbox = document.getElementById('mergeMakeCaptain');
+    const confirmBtn = document.getElementById('mergeConfirmBtn');
+
+    const getCheckboxes = () => Array.from(modalEl.querySelectorAll('.merge-checkbox'));
+
+    function updateSummary() {
+      const selected = getCheckboxes().filter(cb => cb.checked).length;
+      const size = parseInt(sizeSelect.value, 10) || 5;
+      const teams = selected > 0 ? Math.ceil(selected / size) : 0;
+      summary.innerHTML = `Выбрано: <strong>${selected}</strong> участников. Будет создано команд: <strong>${teams}</strong>.`;
+      if (confirmBtn) confirmBtn.disabled = selected === 0;
+    }
+
+    modalEl.addEventListener('change', (e) => {
+      if (e.target.classList.contains('merge-checkbox') || e.target === sizeSelect) {
+        updateSummary();
+      }
+    });
+
+    if (searchInput && list) {
+      searchInput.addEventListener('input', () => {
+        const q = searchInput.value.toLowerCase().trim();
+        Array.from(list.querySelectorAll('.merge-item')).forEach(item => {
+          const text = item.getAttribute('data-search') || '';
+          item.style.display = (!q || text.includes(q)) ? '' : 'none';
+        });
+      });
+    }
+
+    const selectAllBtn = document.getElementById('mergeSelectAll');
+    if (selectAllBtn) {
+      selectAllBtn.addEventListener('click', () => {
+        getCheckboxes().forEach(cb => { cb.checked = true; });
+        updateSummary();
+      });
+    }
+    const clearAllBtn = document.getElementById('mergeClearAll');
+    if (clearAllBtn) {
+      clearAllBtn.addEventListener('click', () => {
+        getCheckboxes().forEach(cb => { cb.checked = false; });
+        updateSummary();
+      });
+    }
+
+    if (confirmBtn) {
+      confirmBtn.addEventListener('click', async () => {
+        const pids = getCheckboxes().filter(cb => cb.checked).map(cb => parseInt(cb.value, 10));
+        if (!pids.length) return;
+        const size = parseInt(sizeSelect.value, 10) || 5;
+        const pattern = (document.getElementById('mergeTeamNamePattern').value || 'Сборная {n}').trim();
+        const makeCaptain = !!(makeCaptainCheckbox && makeCaptainCheckbox.checked);
+
+        const origText = confirmBtn.innerHTML;
+        confirmBtn.disabled = true;
+        confirmBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Объединение...';
+
+        try {
+          const resp = await fetch('/admin/api/merge-individuals', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              participant_ids: pids,
+              team_size: size,
+              team_name_pattern: pattern,
+              make_first_captain: makeCaptain,
+            }),
+          });
+          const data = await resp.json().catch(() => ({}));
+          if (!resp.ok || data.error) {
+            throw new Error(data.error || 'Ошибка сервера');
+          }
+          const bsModal = bootstrap.Modal.getInstance(modalEl);
+          if (bsModal) bsModal.hide();
+          showToast(`Создано команд: ${data.created_teams}. Участников: ${data.total_participants}.`, 'success');
+          setTimeout(() => location.reload(), 900);
+        } catch (err) {
+          showToast('Ошибка: ' + err.message, 'danger');
+          confirmBtn.disabled = false;
+          confirmBtn.innerHTML = origText;
+        }
+      });
+    }
+
+    updateSummary();
+  }
+
+  /* ================== ЗАЩИТА ОТ ВОЗВРАТА ПОСЛЕ ВЫХОДА ================== */
+
+  // 1) Перехватываем восстановление страницы из bfcache (кнопка "Назад")
+  window.addEventListener('pageshow', function (event) {
+    if (event.persisted) {
+      fetch('/admin/api/check-auth', { method: 'GET', credentials: 'same-origin', cache: 'no-store' })
+        .then(function (r) {
+        if (r.status === 401) {
+          window.location.replace('/admin');
+        } else {
+          window.location.reload();
+        }
+      })
+        .catch(function () {
+        window.location.replace('/admin');
+      });
+    }
+  });
+
+  // 2) Проверка сессии при обычной загрузке страницы
+  (function checkAuthOnLoad() {
+    fetch('/admin/api/check-auth', { method: 'GET', credentials: 'same-origin', cache: 'no-store' })
+      .then(function (r) {
+      if (r.status === 401) {
+        window.location.replace('/admin');
+      }
+    })
+      .catch(function () { /* игнорируем сетевые ошибки */ });
+  })();
+
+  // 3) Перехватываем кнопку "Назад" (history.back)
+  window.addEventListener('popstate', function () {
+    fetch('/admin/api/check-auth', { method: 'GET', credentials: 'same-origin', cache: 'no-store' })
+      .then(function (r) {
+      if (r.status === 401) {
+        window.location.replace('/admin');
+      }
+    })
+      .catch(function () {
+      window.location.replace('/admin');
+    });
+  });
+</script>
+</body>
+</html>

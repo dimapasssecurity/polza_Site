@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Вход в админ-панель — Мир Танков</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <style>
+    :root {
+      --deep: #0b2545;
+      --accent: #13b0a6;
+      --accent-soft: #e6f7f5;
+      --ink: #1d2d44;
+      --muted: #6b7a8f;
+      --line: #dbe3ec;
+      --bg: #ffffff;
+      --bg-soft: #f7fafc;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body { height: 100%; }
+
+    body {
+      margin: 0;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      position: relative;
+      overflow: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Тонкая сетка на фоне */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image:
+      linear-gradient(to right, rgba(11, 37, 69, 0.035) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(11, 37, 69, 0.035) 1px, transparent 1px);
+      background-size: 44px 44px;
+      mask-image: radial-gradient(ellipse at center, #000 30%, transparent 75%);
+      -webkit-mask-image: radial-gradient(ellipse at center, #000 30%, transparent 75%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* Мягкие цветовые пятна */
+    .glow {
+      position: fixed;
+      border-radius: 50%;
+      filter: blur(80px);
+      pointer-events: none;
+      z-index: 0;
+      opacity: 0.55;
+    }
+    .glow-1 {
+      width: 420px; height: 420px;
+      background: radial-gradient(circle, rgba(19, 176, 166, 0.35), transparent 70%);
+      top: -140px; left: -120px;
+      animation: drift 18s ease-in-out infinite;
+    }
+    .glow-2 {
+      width: 360px; height: 360px;
+      background: radial-gradient(circle, rgba(20, 57, 95, 0.28), transparent 70%);
+      bottom: -140px; right: -120px;
+      animation: drift 22s ease-in-out infinite reverse;
+    }
+
+    @keyframes drift {
+      0%, 100% { transform: translate(0, 0); }
+      50% { transform: translate(24px, -18px); }
+    }
+
+    /* Появление карточки */
+    @keyframes cardIn {
+      from { opacity: 0; transform: translateY(22px) scale(0.98); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    .login-card {
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      box-shadow:
+      0 1px 2px rgba(16, 24, 40, 0.04),
+      0 18px 40px rgba(16, 24, 40, 0.08);
+      width: 100%;
+      max-width: 420px;
+      padding: 38px 34px 28px;
+      position: relative;
+      z-index: 2;
+      animation: cardIn 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    .logo-wrap {
+      text-align: center;
+      margin-bottom: 22px;
+      animation: fadeIn 0.7s ease-out 0.15s forwards;
+      opacity: 0;
+    }
+    .logo-wrap img {
+      max-height: 72px;
+      max-width: 100%;
+      object-fit: contain;
+      border-radius: 8px;
+      transition: transform 0.3s ease;
+    }
+    .logo-wrap img:hover { transform: scale(1.03); }
+
+    .login-title {
+      text-align: center;
+      font-weight: 700;
+      font-size: 1.35rem;
+      color: var(--deep);
+      margin-bottom: 4px;
+      letter-spacing: 0.2px;
+    }
+    .login-subtitle {
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.88rem;
+      margin-bottom: 26px;
+    }
+
+    .form-label {
+      font-weight: 600;
+      color: var(--ink);
+      font-size: 0.88rem;
+      margin-bottom: 6px;
+    }
+
+    .form-control {
+      border: 1.5px solid var(--line);
+      border-radius: 10px;
+      padding: 12px 14px;
+      font-size: 1rem;
+      background: var(--bg-soft);
+      transition: all 0.2s ease;
+    }
+    .form-control:hover { background: #fff; }
+    .form-control:focus {
+      background: #fff;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 4px rgba(19, 176, 166, 0.14);
+    }
+
+    /* Поле пароля с глазиком */
+    .password-wrap {
+      position: relative;
+    }
+    .password-wrap .form-control {
+      padding-right: 48px;
+    }
+    .toggle-password {
+      position: absolute;
+      top: 50%;
+      right: 6px;
+      transform: translateY(-50%);
+      border: none;
+      background: transparent;
+      width: 38px;
+      height: 38px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--muted);
+      cursor: pointer;
+      border-radius: 8px;
+      transition: color 0.18s ease, background 0.18s ease;
+      padding: 0;
+    }
+    .toggle-password:hover {
+      color: var(--deep);
+      background: rgba(19, 176, 166, 0.10);
+    }
+    .toggle-password:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 1px;
+    }
+    .toggle-password svg {
+      width: 20px;
+      height: 20px;
+      display: block;
+    }
+    /* Видимость иконок: по умолчанию показываем "закрытый глаз", когда пароль скрыт */
+    .toggle-password .icon-eye-off { display: none; }
+    .toggle-password.is-visible .icon-eye { display: none; }
+    .toggle-password.is-visible .icon-eye-off { display: block; }
+
+    .btn-login {
+      width: 100%;
+      border: 1px solid var(--deep);
+      border-radius: 10px;
+      padding: 13px;
+      font-size: 0.98rem;
+      font-weight: 700;
+      color: #fff;
+      background: var(--deep);
+      transition: all 0.22s ease;
+      box-shadow: 0 6px 16px rgba(11, 37, 69, 0.18);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+    .btn-login:hover {
+      background: #14395f;
+      border-color: #14395f;
+      box-shadow: 0 8px 22px rgba(11, 37, 69, 0.24);
+      transform: translateY(-1px);
+      color: #fff;
+    }
+    .btn-login:active { transform: translateY(0); }
+    .btn-login:disabled {
+      opacity: 0.85;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    /* Спиннер внутри кнопки */
+    .btn-login .spinner-border {
+      width: 1rem;
+      height: 1rem;
+      border-width: 2px;
+    }
+
+    /* Тонкий прогресс-бар под кнопкой */
+    .login-progress {
+      height: 3px;
+      width: 100%;
+      background: #eef2f6;
+      border-radius: 3px;
+      margin-top: 12px;
+      overflow: hidden;
+      opacity: 0;
+      transition: opacity 0.2s ease;
+    }
+    .login-progress.is-active { opacity: 1; }
+    .login-progress__bar {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--accent), #4ad7cc);
+      border-radius: 3px;
+      transition: width 0.3s ease;
+    }
+
+    .back-link {
+      display: block;
+      text-align: center;
+      margin-top: 16px;
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 0.88rem;
+      transition: color 0.2s ease;
+    }
+    .back-link:hover { color: var(--accent); }
+    .back-link::before { content: '← '; }
+
+    .alert {
+      border: 1px solid #f5c2bd;
+      border-radius: 10px;
+      font-size: 0.9rem;
+      animation: cardIn 0.4s ease-out;
+    }
+    .alert-danger {
+      background: #fef3f2;
+      color: #b42318;
+    }
+
+    .footer-note {
+      text-align: center;
+      font-size: 0.75rem;
+      color: #adb5bd;
+      margin-top: 22px;
+    }
+
+    @media (max-width: 480px) {
+      body { padding: 16px; }
+      .login-card { padding: 28px 22px 22px; border-radius: 14px; }
+      .login-title { font-size: 1.18rem; }
+      .logo-wrap img { max-height: 58px; }
+      body::before { display: none; }
+      .glow { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- Легкие декоративные пятна -->
+<div class="glow glow-1"></div>
+<div class="glow glow-2"></div>
+
+<div class="login-card">
+  <div class="logo-wrap">
+    <img src="https://sun9-72.vkuserphoto.ru/impf/RHhsOhZ9aHuQ7bpQeAI1OilVHHgFKL0BM8EJcw/VtB9PUO_xus.jpg?size=1920x768&quality=95&crop=299,0,1000,400&sign=5afdaa7485a3d3c9f160f24c7478dbdf&type=cover_group"
+         onerror="this.src='https://via.placeholder.com/200x100/0033A0/FFFFFF?text=МГЕР'"
+         alt="Молодая Гвардия">
+  </div>
+
+  <h1 class="login-title">Панель управления</h1>
+  <p class="login-subtitle">Онлайн-турнир «Мир Танков»</p>
+
+  {% with messages = get_flashed_messages(with_categories=true) %}
+  {% if messages %}
+  {% for category, message in messages %}
+  <div class="alert alert-danger alert-dismissible fade show" role="alert">
+    {{ message }}
+    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+  </div>
+  {% endfor %}
+  {% endif %}
+  {% endwith %}
+
+  <form method="POST" id="loginForm" autocomplete="off">
+    <div class="mb-3">
+      <label class="form-label" for="password">Пароль</label>
+      <div class="password-wrap">
+        <input type="password" class="form-control" id="password" name="password"
+               placeholder="Введите пароль администратора" required autofocus>
+        <button type="button" class="toggle-password" id="togglePassword"
+                aria-label="Показать пароль" aria-pressed="false" tabindex="0">
+          <!-- "Открытый глаз" — показывается, когда пароль СКРЫТ (нажми, чтобы показать) -->
+          <svg class="icon-eye" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"
+               fill="none" stroke="currentColor" stroke-width="2"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+            <circle cx="12" cy="12" r="3"></circle>
+          </svg>
+          <!-- "Перечёркнутый глаз" — показывается, когда пароль ВИДЕН (нажми, чтобы скрыть) -->
+          <svg class="icon-eye-off" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"
+               fill="none" stroke="currentColor" stroke-width="2"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"></path>
+            <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"></path>
+            <path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"></path>
+            <line x1="1" y1="1" x2="23" y2="23"></line>
+          </svg>
+        </button>
+      </div>
+    </div>
+    <button type="submit" class="btn-login" id="loginBtn">
+      <span class="spinner-border spinner-border-sm d-none" id="loginSpinner" role="status" aria-hidden="true"></span>
+      <span id="loginBtnText">Войти</span>
+    </button>
+
+    <div class="login-progress" id="loginProgress" aria-hidden="true">
+      <div class="login-progress__bar" id="loginProgressBar"></div>
+    </div>
+
+    <a href="/" class="back-link">Вернуться к регистрации</a>
+  </form>
+
+  <div class="footer-note">
+    Молодая Гвардия Кузбасса
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+  (function () {
+    var passwordInput = document.getElementById('password');
+    var toggleBtn = document.getElementById('togglePassword');
+    var form = document.getElementById('loginForm');
+    var loginBtn = document.getElementById('loginBtn');
+    var loginBtnText = document.getElementById('loginBtnText');
+    var loginSpinner = document.getElementById('loginSpinner');
+    var progress = document.getElementById('loginProgress');
+    var progressBar = document.getElementById('loginProgressBar');
+
+    // ----- Глазик: показать/скрыть пароль -----
+    toggleBtn.addEventListener('click', function () {
+      var isVisible = passwordInput.type === 'text';
+      if (isVisible) {
+        passwordInput.type = 'password';
+        toggleBtn.classList.remove('is-visible');
+        toggleBtn.setAttribute('aria-label', 'Показать пароль');
+        toggleBtn.setAttribute('aria-pressed', 'false');
+      } else {
+        passwordInput.type = 'text';
+        toggleBtn.classList.add('is-visible');
+        toggleBtn.setAttribute('aria-label', 'Скрыть пароль');
+        toggleBtn.setAttribute('aria-pressed', 'true');
+      }
+      // Возвращаем курсор в поле ввода
+      passwordInput.focus();
+      var val = passwordInput.value;
+      passwordInput.value = '';
+      passwordInput.value = val;
+    });
+
+    // ----- Прогресс-бар и спиннер после отправки формы -----
+    form.addEventListener('submit', function () {
+      // Блокируем кнопку и показываем спиннер
+      loginBtn.disabled = true;
+      loginBtnText.textContent = 'Вход...';
+      loginSpinner.classList.remove('d-none');
+
+      // Показываем прогресс-бар
+      progress.classList.add('is-active');
+
+      // Поэтапное заполнение: 0% -> 35% -> 70% -> 92% (ждём ответа сервера)
+      var steps = [35, 70, 92];
+      var idx = 0;
+      progressBar.style.width = '0%';
+
+      var timer = setInterval(function () {
+        if (idx < steps.length) {
+          progressBar.style.width = steps[idx] + '%';
+          idx++;
+        } else {
+          clearInterval(timer);
+        }
+      }, 180);
+    });
+
+    // ----- Восстановление состояния при возврате (browser back) -----
+    window.addEventListener('pageshow', function (event) {
+      if (event.persisted || document.readyState === 'complete') {
+        loginBtn.disabled = false;
+        loginBtnText.textContent = 'Войти';
+        loginSpinner.classList.add('d-none');
+        progress.classList.remove('is-active');
+        progressBar.style.width = '0%';
+      }
+    });
+  })();
+</script>
+</body>
+</html>

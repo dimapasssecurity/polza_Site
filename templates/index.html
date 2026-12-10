@@ -1,0 +1,1101 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>{% if edit_team %}Редактирование заявки #{{ edit_team.id }}{% else %}Регистрация на турнир "Мир Танков"{% endif %}</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        :root { --base-font-size: 14px; }
+        html.font-large { --base-font-size: 19px; }
+
+        body {
+            background-color: #ffffff;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            font-size: var(--base-font-size);
+            transition: font-size 0.25s ease;
+        }
+
+        h2 { font-size: calc(var(--base-font-size) * 1.75) !important; }
+        h4 { font-size: calc(var(--base-font-size) * 1.35) !important; }
+        h5 { font-size: calc(var(--base-font-size) * 1.15) !important; }
+        .fs-5 { font-size: calc(var(--base-font-size) * 1.05) !important; }
+        .form-control, .form-select { font-size: var(--base-font-size); }
+        .form-label { font-size: calc(var(--base-font-size) * 0.98); }
+        .form-text { font-size: calc(var(--base-font-size) * 0.82); }
+
+        html.font-large .form-control,
+        html.font-large .form-select { padding-top: 0.55rem; padding-bottom: 0.55rem; }
+
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade-in { animation: fadeInUp 0.6s ease-out forwards; opacity: 0; }
+
+        .logo-container { text-align: center; margin-bottom: 25px; }
+
+        .logos-row {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 20px;
+            flex-wrap: wrap;
+            margin-bottom: 15px;
+        }
+        .logos-row img {
+            max-height: 100px;
+            object-fit: contain;
+            background: transparent;
+            border: none;
+            box-shadow: none;
+            padding: 0;
+            border-radius: 0;
+            mix-blend-mode: multiply;
+        }
+
+        .form-section { background: white; padding: 30px; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.05); margin-bottom: 25px; border-top: 4px solid #0d6efd; }
+        .participant-block { border-left: 4px solid #198754; padding-left: 20px; margin-top: 25px; }
+        .required-star { color: #dc3545; }
+
+        /* ====== Чёткие чекбоксы ====== */
+        .form-check-input {
+            width: 1.25rem;
+            height: 1.25rem;
+            margin-top: 0.15rem;
+            border: 2px solid #495057;
+            border-radius: 4px;
+            background-color: #fff;
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+        .form-check-input:checked {
+            background-color: #0d6efd;
+            border-color: #0d6efd;
+        }
+        .form-check-input:focus {
+            border-color: #0d6efd;
+            box-shadow: 0 0 0 0.2rem rgba(13, 110, 253, 0.25);
+        }
+        .form-check-label {
+            cursor: pointer;
+            padding-left: 0.25rem;
+        }
+
+        .minor-consent-block .form-check-input {
+            width: 1.4rem;
+            height: 1.4rem;
+            border: 2px solid #b8860b;
+        }
+        .minor-consent-block .form-check-input:checked {
+            background-color: #ffc107;
+            border-color: #ffc107;
+        }
+
+        .regulations-box {
+            height: 400px;
+            overflow-y: auto;
+            border: 1px solid #dee2e6;
+            border-radius: 8px;
+            padding: 20px;
+            background-color: #f8f9fa;
+            font-size: 16px;
+            line-height: 1.6;
+            color: #212529;
+            -webkit-overflow-scrolling: touch;
+        }
+        .regulations-box p { margin-bottom: 0.8rem; }
+
+        .regulations-page {
+            margin: 0 auto 16px;
+            text-align: center;
+        }
+        .regulations-page img {
+            max-width: 100%;
+            height: auto;
+            border: 1px solid #dee2e6;
+            border-radius: 6px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+            background: #fff;
+            display: block;
+            margin: 0 auto;
+        }
+
+        .doc-header-table {
+            font-size: 14px;
+            background: #fff;
+            border: 1px dashed #ccc;
+            border-radius: 6px;
+            padding: 15px;
+            margin-bottom: 25px;
+        }
+        .doc-header-table .row { margin-bottom: 15px; }
+        .doc-header-table .row:last-child { margin-bottom: 0; }
+        .doc-header-table .col-6 { padding-right: 15px; }
+
+        .regulations-box::-webkit-scrollbar { width: 8px; }
+        .regulations-box::-webkit-scrollbar-thumb { background-color: #0d6efd; border-radius: 4px; }
+
+        .accessibility-bar {
+            position: fixed; top: 12px; right: 12px; z-index: 1080;
+            background: #fff; border-radius: 10px;
+            box-shadow: 0 4px 14px rgba(0,0,0,0.15);
+            padding: 6px; display: flex; gap: 6px;
+        }
+        .accessibility-bar button {
+            border: 1px solid #dee2e6; background: #f8f9fa;
+            border-radius: 8px; padding: 6px 12px;
+            font-size: 13px; font-weight: 600; color: #495057;
+            cursor: pointer; transition: all 0.2s ease;
+        }
+        .accessibility-bar button:hover { background: #e9ecef; }
+        .accessibility-bar button.active {
+            background: #0d6efd; border-color: #0d6efd; color: #fff;
+        }
+
+        .regulations-progress {
+            position: sticky;
+            top: 0;
+            z-index: 5;
+            height: 6px;
+            background: #e9ecef;
+            border-radius: 3px;
+            margin-bottom: 8px;
+            overflow: hidden;
+        }
+        .regulations-progress-bar {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, #0d6efd, #198754);
+            transition: width 0.15s ease;
+        }
+
+        .organizers-contacts {
+            background: #f8f9fa;
+            border: 1px solid #dee2e6;
+        }
+        .contact-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 18px;
+            background: #fff;
+            border: 1px solid #dee2e6;
+            border-radius: 10px;
+            text-decoration: none;
+            color: #212529;
+            font-weight: 600;
+            transition: all 0.2s;
+        }
+        .contact-link:hover {
+            background: #0d6efd;
+            color: #fff;
+            border-color: #0d6efd;
+        }
+        .contact-icon { font-size: 1.1em; }
+
+        .file-preview {
+            margin-top: 8px;
+            max-width: 200px;
+            max-height: 150px;
+            border-radius: 6px;
+            border: 1px solid #dee2e6;
+            object-fit: cover;
+            display: none;
+        }
+        .file-preview.visible { display: block; }
+
+        /* ====== Блок выбора капитана ====== */
+        .captain-radio-block {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 12px;
+            background: #fff8e6;
+            border: 1px solid #f0d69a;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background 0.15s ease, border-color 0.15s ease;
+        }
+        .captain-radio-block:hover { background: #fdf2d0; }
+        .captain-radio-block.is-captain { background: #fff3cd; border-color: #e8b43a; }
+        .captain-radio-block .form-check-input {
+            width: 1.15rem;
+            height: 1.15rem;
+            margin: 0;
+            border: 2px solid #b8860b;
+            border-radius: 50%;
+        }
+        .captain-radio-block .form-check-input:checked {
+            background-color: #f5c451;
+            border-color: #b8860b;
+        }
+        .captain-radio-block .form-check-label {
+            font-size: 0.85rem;
+            font-weight: 700;
+            color: #7a5b00;
+            cursor: pointer;
+            padding: 0;
+        }
+
+        @media (max-width: 767.98px) {
+            .accessibility-bar {
+                top: 8px; right: 8px;
+                padding: 4px; gap: 4px;
+                border-radius: 8px;
+            }
+            .accessibility-bar button {
+                padding: 5px 8px;
+                font-size: 12px;
+                border-radius: 6px;
+            }
+            .container.py-4 { padding-top: 3.25rem !important; }
+            .logos-row { gap: 12px; margin-bottom: 10px; }
+            .logos-row img { max-height: 64px; }
+            h2 { font-size: calc(var(--base-font-size) * 1.35) !important; line-height: 1.25; }
+        h4 { font-size: calc(var(--base-font-size) * 1.15) !important; }
+
+        .form-section {
+            padding: 16px 14px;
+            border-radius: 10px;
+            margin-bottom: 16px;
+        }
+        .participant-block {
+            padding-left: 12px;
+            margin-top: 16px;
+            border-left-width: 3px;
+        }
+
+        .form-control, .form-select {
+            min-height: 44px;
+            padding-top: 0.55rem;
+            padding-bottom: 0.55rem;
+        }
+        html.font-large .form-control,
+        html.font-large .form-select {
+            min-height: 48px;
+        }
+
+        #addParticipantBtn {
+            width: 100%;
+            font-size: 1rem;
+            padding: 0.75rem 1rem;
+        }
+        .text-center.mb-5 > .btn-success {
+            width: 100%;
+            font-size: 1.1rem;
+            padding: 0.9rem 1rem;
+        }
+        [data-slot="remove-btn"] {
+            padding: 0.4rem 0.75rem;
+            font-size: 0.85rem;
+        }
+        [data-participant-block] > .d-flex {
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .regulations-box {
+            height: 300px;
+            padding: 14px;
+            font-size: 15px;
+        }
+        .regulations-page { margin-bottom: 10px; }
+        .regulations-page img { border-radius: 4px; }
+
+        .doc-header-table .col-6 {
+            flex: 0 0 100%;
+            max-width: 100%;
+            padding-right: 0;
+            margin-bottom: 8px;
+        }
+        .doc-header-table .row { margin-bottom: 10px; }
+
+        .modal-dialog {
+            margin: 0.5rem;
+            max-width: calc(100% - 1rem);
+        }
+        .modal-dialog-scrollable .modal-content {
+            max-height: calc(100vh - 1rem);
+        }
+        .modal-body { padding: 14px; }
+        .modal-header, .modal-footer { padding: 12px 14px; }
+        .modal-footer {
+            flex-direction: column;
+            gap: 8px;
+        }
+        .modal-footer .btn { width: 100%; }
+
+        .form-check {
+            padding-left: 0;
+            margin-bottom: 0.85rem !important;
+            display: flex;
+            align-items: flex-start;
+            gap: 0.5rem;
+        }
+        .form-check-input {
+            width: 1.5rem;
+            height: 1.5rem;
+            margin-left: 0;
+            margin-top: 0.05rem;
+            border: 2px solid #495057;
+            border-radius: 5px;
+            flex-shrink: 0;
+        }
+        .form-check-label {
+            font-size: 0.95rem;
+            line-height: 1.4;
+            padding-left: 0;
+        }
+        .minor-consent-block .form-check-input {
+            width: 1.65rem;
+            height: 1.65rem;
+        }
+        }
+
+        @media (max-width: 359.98px) {
+            .logos-row img { max-height: 52px; }
+            h2 { font-size: calc(var(--base-font-size) * 1.2) !important; }
+        .form-section { padding: 12px 10px; }
+        .accessibility-bar button { padding: 4px 6px; font-size: 11px; }
+        }
+    </style>
+    <script>
+        (function() {
+            try {
+                if (localStorage.getItem('fontMode') === 'large') {
+                    document.documentElement.classList.add('font-large');
+                }
+            } catch (e) {}
+        })();
+    </script>
+</head>
+<body>
+<script>
+    window.EDIT_TEAM = {{ edit_team|tojson|safe if edit_team else 'null' }};
+</script>
+
+<div class="accessibility-bar" role="group" aria-label="Размер шрифта">
+    <button type="button" id="btnNormal" onclick="setFontMode('normal')">А Обычный</button>
+    <button type="button" id="btnLarge" onclick="setFontMode('large')">А Увеличенный</button>
+</div>
+
+<div class="container py-4">
+    {% if edit_team %}
+    <div class="mb-3 animate-fade-in" style="animation-delay: 0.1s;">
+        <a href="{{ url_for('admin_dashboard') }}" class="btn btn-outline-secondary">
+            ← Назад в панель управления
+        </a>
+        <div class="alert alert-info mt-3 mb-0">
+            <strong>Режим редактирования заявки #{{ edit_team.id }}</strong>
+            — изменения вступят в силу после нажатия «Сохранить изменения».
+        </div>
+    </div>
+    {% endif %}
+
+    <div class="logo-container animate-fade-in">
+        <div class="logos-row">
+            <img src="https://sun9-72.vkuserphoto.ru/impf/RHhsOhZ9aHuQ7bpQeAI1OilVHHgFKL0BM8EJcw/VtB9PUO_xus.jpg?size=1920x768&quality=95&crop=299,0,1000,400&sign=5afdaa7485a3d3c9f160f24c7478dbdf&type=cover_group"
+                 onerror="this.src='https://via.placeholder.com/200x100/0033A0/FFFFFF?text=МГЕР'"
+                 alt="Молодая Гвардия Кузбасса">
+            <img src="https://sun9-53.vkuserphoto.ru/s/v1/ig2/EbvP6qjlQOkz3FFN037S52uf_1d8MLz0WL-lM_q52c4NnaUgV49x8wc1COLLc-qRB8X9Jz_s0_edlWgl4YhKlft0.jpg?quality=95&as=32x32,48x48,72x72,108x108,160x160,240x240,360x360,480x480,540x540,640x640,720x720,1080x1080,1280x1280,1440x1440,1500x1500&from=bu&cs=1500x0"
+                 onerror="this.src='https://via.placeholder.com/150x150/cccccc/333333?text=Logo+1'"
+                 alt="Логотип 2">
+            <img src="https://sun9-16.vkuserphoto.ru/s/v1/ig2/ijxeAjYmjB2E7XBHckAVvCzmETZPU1OiDpsbj3RiUCCDxHBK1erumC4wiaj2lG9BSrJLUKsH1OXHQkQfaMeKmazV2bzzEg.jpg?quality=95&as=32x32,48x48,72x72,108x108,160x160,240x240,360x360,480x480,500x500&from=bu&cs=500x0"
+                 onerror="this.src='https://via.placeholder.com/150x150/cccccc/333333?text=Logo+2'"
+                 alt="Логотип 3">
+        </div>
+        <h2 class="mt-3 fw-bold text-primary">
+            {% if edit_team %}Редактирование заявки #{{ edit_team.id }}{% else %}Регистрация на онлайн-турнир «Мир Танков»{% endif %}
+        </h2>
+        <p class="text-muted fs-5">Среди людей, имеющих инвалидность, и ветеранов специальной военной операции</p>
+    </div>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+    {% for category, message in messages %}
+    <div class="alert alert-{{ 'danger' if category == 'error' else 'success' }} alert-dismissible fade show animate-fade-in" role="alert">
+        {{ message }}
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+    {% endfor %}
+    {% endif %}
+    {% endwith %}
+
+    <form action="{% if edit_team %}{{ url_for('edit_team_submit', team_id=edit_team.id) }}{% else %}/submit{% endif %}" method="POST" id="regForm" novalidate enctype="multipart/form-data">
+        <div class="form-section animate-fade-in">
+            <h4 class="mb-3 text-primary">Информация о регистрации</h4>
+            <div class="mb-3">
+                <label class="form-label fw-bold">Тип регистрации <span class="required-star">*</span></label>
+                <select class="form-select form-select-lg" name="reg_type" id="regType" required onchange="handleRegTypeChange()">
+                    <option value="Командная" selected>Командная (до 5 человек)</option>
+                    <option value="Индивидуальная">Индивидуальная (будете добавлены в команду организаторами)</option>
+                </select>
+            </div>
+            <div class="mb-3" id="teamNameBlock">
+                <label class="form-label fw-bold">Название команды <span class="required-star">*</span></label>
+                <input type="text" class="form-control" name="team_name" id="teamName" placeholder="Введите название команды">
+                <div class="form-text">Название не должно содержать нецензурную лексику и оскорбления.</div>
+            </div>
+            {% if edit_team %}
+            <div class="mb-3">
+                <label class="form-label fw-bold">Комментарий организатора</label>
+                <textarea class="form-control" name="admin_comment" id="adminComment" rows="2"></textarea>
+            </div>
+            {% endif %}
+        </div>
+
+        <template id="participant-template">
+            <div class="form-section participant-block animate-fade-in" data-participant-block>
+                <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+                    <h4 class="mb-0 text-success">Участник <span data-slot="title-number"></span></h4>
+                    <div class="d-flex align-items-center gap-2 flex-wrap">
+                        <label class="captain-radio-block mb-0" data-slot="captain-radio-block">
+                            <input class="form-check-input" type="radio" name="captain_index" data-slot="captain-radio" value="">
+                            <span class="form-check-label">★ Капитан</span>
+                        </label>
+                        <button type="button" class="btn btn-sm btn-outline-danger" data-slot="remove-btn">Удалить</button>
+                    </div>
+                </div>
+                <div class="row">
+                    <div class="col-12 col-md-6 mb-3">
+                        <label class="form-label fw-bold">ФИО полностью <span class="required-star">*</span></label>
+                        <input type="text" class="form-control" data-field="full_name" required onblur="validateFIO(this)" placeholder="Иванов Иван Иванович">
+                        <div class="invalid-feedback">ФИО должно состоять ровно из 3 слов.</div>
+                    </div>
+                    <div class="col-12 col-md-6 mb-3">
+                        <label class="form-label fw-bold">Дата рождения <span class="required-star">*</span></label>
+                        <input type="date" class="form-control" data-field="dob" required onchange="validateDob(this)">
+                        <div class="invalid-feedback">Возраст должен быть от 16 до 99 лет, дата не в будущем.</div>
+                        <div class="form-text text-muted" data-slot="minor-hint" style="display:none;">
+                            Участнику 16–17 лет — потребуется согласие законного представителя (см. ниже).
+                        </div>
+                    </div>
+                    <div class="col-12 col-md-6 mb-3">
+                        <label class="form-label fw-bold">Контактный телефон <span class="required-star">*</span></label>
+                        <input type="tel" class="form-control phone-mask" data-field="phone" required placeholder="+7-(___)-___-__-__" oninput="phoneMask(event)" inputmode="tel">
+                    </div>
+                    <div class="col-12 col-md-6 mb-3">
+                        <label class="form-label fw-bold">Город проживания <span class="required-star">*</span></label>
+                        <input type="text" class="form-control" data-field="city" required>
+                    </div>
+                    <div class="col-12 col-md-6 mb-3">
+                        <label class="form-label fw-bold">Email <span class="required-star">*</span></label>
+                        <input type="email" class="form-control" data-field="email" required inputmode="email" autocomplete="email">
+                    </div>
+                    <div class="col-12 col-md-6 mb-3">
+                        <label class="form-label fw-bold">Наличие инвалидности <span class="required-star">*</span></label>
+                        <select class="form-select" data-field="has_disability" data-slot="disability-select" required>
+                            <option value="Нет">Нет</option>
+                            <option value="Да">Да</option>
+                        </select>
+                    </div>
+                    <div class="col-12 col-md-6 mb-3 disability-cat" data-slot="disability-cat" style="display:none;">
+                        <label class="form-label fw-bold">Категория инвалидности <span class="required-star">*</span></label>
+                        <input type="text" class="form-control" data-field="disability_category" placeholder="Например: по зрению, ОДА">
+                    </div>
+                    <div class="col-12 mb-3 disability-proof" data-slot="disability-proof" style="display:none;">
+                        <label class="form-label fw-bold">Документ, подтверждающий инвалидность <span class="required-star">*</span></label>
+                        <input type="file" class="form-control" data-field="disability_proof" accept="image/*,.pdf" onchange="previewFile(this)">
+                        <img class="file-preview" alt="Предпросмотр">
+                        <div class="form-text text-muted">Максимальный размер файла: 5 МБ. Форматы: JPG, PNG, PDF.</div>
+                    </div>
+
+                    <div class="col-12 col-md-6 mb-3">
+                        <label class="form-label fw-bold">Участник — ветеран СВО? <span class="required-star">*</span></label>
+                        <select class="form-select" data-field="is_svo" data-slot="svo-select" required>
+                            <option value="Нет">Нет</option>
+                            <option value="Да">Да</option>
+                        </select>
+                    </div>
+                    <div class="col-12 mb-3 svo-proof" data-slot="svo-proof" style="display:none;">
+                        <label class="form-label fw-bold">Документ, подтверждающий статус ветерана СВО <span class="required-star">*</span></label>
+                        <input type="file" class="form-control" data-field="svo_proof" accept="image/*,.pdf" onchange="previewFile(this)">
+                        <img class="file-preview" alt="Предпросмотр">
+                        <div class="form-text text-muted">Максимальный размер файла: 5 МБ. Форматы: JPG, PNG, PDF.</div>
+                    </div>
+                </div>
+
+                <div class="minor-consent-block mt-2 p-3 rounded" data-slot="minor-consent-block" style="display:none; background:#fff3cd; border:1px solid #ffe08a;">
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" data-field="is_minor_consent" data-slot="minor-consent-checkbox">
+                        <label class="form-check-label fw-semibold">
+                            Участнику 16–17 лет. Я являюсь законным представителем и даю согласие на обработку персональных данных несовершеннолетнего, обязуюсь заполнить согласие на обработку персональных данных ребёнка в бумажном виде и передать организаторам. <span class="required-star">*</span>
+                        </label>
+                    </div>
+                </div>
+            </div>
+        </template>
+
+        <div id="participants-container"></div>
+
+        <div class="text-center mb-4 animate-fade-in" id="addParticipantBlock">
+            <button type="button" class="btn btn-outline-primary btn-lg shadow-sm" id="addParticipantBtn" onclick="addParticipant()">
+                + Добавить участника (макс. 5)
+            </button>
+        </div>
+
+        <div class="text-center mb-5 animate-fade-in">
+            <button type="button" class="btn btn-success btn-lg px-5 shadow" onclick="openConsentModal()">
+                {% if edit_team %}Сохранить изменения{% else %}Отправить заявку{% endif %}
+            </button>
+        </div>
+    </form>
+
+    <div class="organizers-contacts mt-5 p-4 rounded text-center">
+        <h5 class="fw-bold text-primary mb-3">Контакты организаторов</h5>
+        <div class="d-flex justify-content-center flex-wrap gap-3">
+            <a href="tel:+70000000000" class="contact-link">
+                <span class="contact-icon">📞</span> +7 (000) 000-00-00
+            </a>
+            <a href="https://t.me/example" target="_blank" class="contact-link">
+                <span class="contact-icon">✈️</span> Telegram
+            </a>
+            <a href="mailto:example@mail.ru" class="contact-link">
+                <span class="contact-icon">✉️</span> example@mail.ru
+            </a>
+        </div>
+        <div class="mt-3 small text-muted">
+            Администраторам: <a href="/admin" class="text-decoration-none">Вход в панель управления</a>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="consentModal" tabindex="-1" aria-hidden="true" data-bs-backdrop="static">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title">{% if edit_team %}Подтверждение изменений{% else %}Подтверждение участия{% endif %}</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="d-flex justify-content-between align-items-center mb-2 flex-wrap gap-2">
+                    <p class="fw-bold text-danger mb-0">Для {% if edit_team %}сохранения изменений{% else %}отправки заявки{% endif %} необходимо:</p>
+                    <div class="d-flex gap-2 flex-wrap">
+                        <a href="{{ url_for('view_regulations') }}" class="btn btn-sm btn-outline-secondary shadow-sm" target="_blank">
+                            Открыть в новой вкладке
+                        </a>
+                        <a href="{{ url_for('download_regulations') }}" class="btn btn-sm btn-outline-primary shadow-sm" download>
+                            Скачать Положение (PDF)
+                        </a>
+                    </div>
+                </div>
+                <ol>
+                    <li>Пролистать текст Положения о турнире до самого конца (ниже).</li>
+                    <li>Отметить все три галочки согласия.</li>
+                </ol>
+
+                <div class="regulations-progress">
+                    <div class="regulations-progress-bar" id="regulationsProgressBar"></div>
+                </div>
+
+                <div class="regulations-box mb-3" id="regulationsBox">
+                    {% if regulations %}
+                    {% for block in regulations %}
+                    {% if block.type == 'pdf_page' %}
+                    <div class="regulations-page">
+                        <img src="{{ block.src }}" alt="Страница Положения" loading="lazy">
+                    </div>
+                    {% elif block.type == 'table' %}
+                    <div class="doc-header-table">
+                        {% for row in block.data %}
+                        <div class="row">
+                            {% for cell in row %}
+                            <div class="col-12 col-md-6">{{ cell }}</div>
+                            {% endfor %}
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% else %}
+                    <p>{{ block.text }}</p>
+                    {% endif %}
+                    {% endfor %}
+                    {% else %}
+                    <p>Текст Положения недоступен.</p>
+                    {% endif %}
+                    <p class="text-success fw-bold text-center mt-4">--- КОНЕЦ ПОЛОЖЕНИЯ ---<br>Продолжите прокрутку до самого низа, чтобы активировать кнопку.</p>
+                </div>
+
+                <div class="form-check mb-2">
+                    <input class="form-check-input modal-check" type="checkbox" id="modal_pd" onchange="checkFinalSubmit()">
+                    <label class="form-check-label" for="modal_pd">Даю согласие на обработку персональных данных (ФЗ-152) <span class="required-star">*</span></label>
+                </div>
+                <div class="form-check mb-2">
+                    <input class="form-check-input modal-check" type="checkbox" id="modal_conf" onchange="checkFinalSubmit()">
+                    <label class="form-check-label" for="modal_conf">
+                        Подтверждаю: мне 16+ лет (или есть разрешение законного представителя), нет мед. противопоказаний, предоставлю документы, подпишу согласие на фото/видеофиксацию <span class="required-star">*</span>
+                    </label>
+                </div>
+                <div class="form-check mb-2">
+                    <input class="form-check-input modal-check" type="checkbox" id="modal_rules" onchange="checkFinalSubmit()">
+                    <label class="form-check-label" for="modal_rules">Ознакомлен(а) и согласен(а) с Положением о Турнире <span class="required-star">*</span></label>
+                </div>
+            </div>
+            <div class="modal-footer bg-light">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Отмена</button>
+                <button type="button" class="btn btn-secondary" id="finalSubmitBtn" disabled onclick="submitForm()">Прочитайте положение и отметьте галочки</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    const MAX_PARTICIPANTS = 5;
+    let participantCount = 0;
+    let consentModal;
+
+    document.addEventListener('DOMContentLoaded', function() {
+        consentModal = new bootstrap.Modal(document.getElementById('consentModal'));
+        document.getElementById('regulationsBox').addEventListener('scroll', checkFinalSubmit);
+        updateFontModeButtons();
+        addParticipant(true);
+
+        const regsBox = document.getElementById('regulationsBox');
+        const progressBar = document.getElementById('regulationsProgressBar');
+        if (regsBox && progressBar) {
+            regsBox.addEventListener('scroll', () => {
+                const max = regsBox.scrollHeight - regsBox.clientHeight;
+                const pct = max > 0 ? (regsBox.scrollTop / max) * 100 : 100;
+                progressBar.style.width = pct + '%';
+            });
+        }
+
+        loadEditData();
+    });
+
+    function loadEditData() {
+        if (!window.EDIT_TEAM) return;
+
+        const data = window.EDIT_TEAM;
+
+        const teamName = document.getElementById('teamName');
+        if (teamName) teamName.value = data.name || '';
+
+        const regType = document.getElementById('regType');
+        if (regType) {
+            regType.value = data.reg_type || 'Командная';
+            handleRegTypeChange();
+        }
+
+        const adminComment = document.getElementById('adminComment');
+        if (adminComment) adminComment.value = data.admin_comment || '';
+
+        const container = document.getElementById('participants-container');
+        container.innerHTML = '';
+        participantCount = 0;
+
+        // Сначала определяем, какой индекс капитана в данных
+        let captainIdx = -1;
+        data.participants.forEach((p, i) => {
+            if (p.is_captain) captainIdx = i;
+        });
+
+        data.participants.forEach((p, i) => {
+            addParticipant();
+
+            const block = container.querySelectorAll('[data-participant-block]')[i];
+            if (!block) return;
+
+            const hiddenId = document.createElement('input');
+            hiddenId.type = 'hidden';
+            hiddenId.name = `participant_${i + 1}_id`;
+            hiddenId.value = p.id;
+            block.appendChild(hiddenId);
+
+            block.querySelector('[data-field="full_name"]').value = p.full_name || '';
+            block.querySelector('[data-field="phone"]').value = p.phone || '';
+            block.querySelector('[data-field="city"]').value = p.city || '';
+            block.querySelector('[data-field="email"]').value = p.email || '';
+
+            let dobValue = p.dob || '';
+            if (dobValue.includes('.')) {
+                const parts = dobValue.split('.');
+                if (parts.length === 3) {
+                    dobValue = `${parts[2]}-${parts[1]}-${parts[0]}`;
+                }
+            }
+            const dobInput = block.querySelector('[data-field="dob"]');
+            dobInput.value = dobValue;
+            validateDob(dobInput);
+
+            const disSelect = block.querySelector('[data-slot="disability-select"]');
+            disSelect.value = p.has_disability || 'Нет';
+            toggleDisability(block, disSelect.value);
+
+            if (p.has_disability === 'Да') {
+                const catInput = block.querySelector('[data-field="disability_category"]');
+                if (catInput) catInput.value = p.disability_category || '';
+
+                if (p.disability_proof_file) {
+                    const proofBlock = block.querySelector('[data-slot="disability-proof"]');
+                    const fileInfo = document.createElement('div');
+                    fileInfo.className = 'form-text text-info';
+                    fileInfo.innerHTML = `Текущий файл: <a href="/uploads/${encodeURIComponent(p.disability_proof_file)}" target="_blank">открыть</a> (загрузите новый, чтобы заменить)`;
+                    proofBlock.appendChild(fileInfo);
+                }
+            }
+
+            const svoSelect = block.querySelector('[data-slot="svo-select"]');
+            svoSelect.value = p.is_svo || 'Нет';
+            toggleSvo(block, svoSelect.value);
+
+            if (p.is_svo === 'Да' && p.svo_proof_file) {
+                const proofBlock = block.querySelector('[data-slot="svo-proof"]');
+                const fileInfo = document.createElement('div');
+                fileInfo.className = 'form-text text-info';
+                fileInfo.innerHTML = `Текущий файл: <a href="/uploads/${encodeURIComponent(p.svo_proof_file)}" target="_blank">открыть</a> (загрузите новый, чтобы заменить)`;
+                proofBlock.appendChild(fileInfo);
+            }
+
+            if (p.is_minor_consent) {
+                const minorCheckbox = block.querySelector('[data-slot="minor-consent-checkbox"]');
+                if (minorCheckbox) minorCheckbox.checked = true;
+            }
+
+            // === Восстанавливаем капитана ===
+            const radio = block.querySelector('[data-slot="captain-radio"]');
+            if (radio) {
+                if (p.is_captain) radio.checked = true;
+            }
+        });
+
+        // Если капитан не был найден — ставим первого
+        if (captainIdx === -1) {
+            const firstRadio = container.querySelector('[data-slot="captain-radio"]');
+            if (firstRadio) firstRadio.checked = true;
+        }
+
+        updateCaptainRadioNames();
+        updateAddButtonVisibility();
+    }
+
+    function setFontMode(mode) {
+        if (mode === 'large') {
+            document.documentElement.classList.add('font-large');
+        } else {
+            document.documentElement.classList.remove('font-large');
+        }
+        try { localStorage.setItem('fontMode', mode); } catch (e) {}
+        updateFontModeButtons();
+        if (document.getElementById('regulationsBox')) checkFinalSubmit();
+    }
+
+    function updateFontModeButtons() {
+        const isLarge = document.documentElement.classList.contains('font-large');
+        const btnNormal = document.getElementById('btnNormal');
+        const btnLarge = document.getElementById('btnLarge');
+        if (!btnNormal || !btnLarge) return;
+        btnNormal.classList.toggle('active', !isLarge);
+        btnLarge.classList.toggle('active', isLarge);
+    }
+
+    function handleRegTypeChange() {
+        const regType = document.getElementById('regType').value;
+        const teamNameBlock = document.getElementById('teamNameBlock');
+        const teamNameInput = document.getElementById('teamName');
+        const addBtnBlock = document.getElementById('addParticipantBlock');
+
+        if (regType === 'Индивидуальная') {
+            teamNameBlock.style.display = 'none';
+            teamNameInput.required = false;
+            teamNameInput.value = 'Индивидуальный участник';
+            addBtnBlock.style.display = 'none';
+            const blocks = document.querySelectorAll('[data-participant-block]');
+            blocks.forEach((b, i) => { if (i > 0) b.remove(); });
+            participantCount = 1;
+            // При индивидуальной регистрации всегда капитан = участник 1
+            const firstRadio = document.querySelector('[data-participant-block] [data-slot="captain-radio"]');
+            if (firstRadio) firstRadio.checked = true;
+        } else {
+            teamNameBlock.style.display = 'block';
+            teamNameInput.required = true;
+            if (teamNameInput.value === 'Индивидуальный участник') teamNameInput.value = '';
+            addBtnBlock.style.display = 'block';
+        }
+        updateAddButtonVisibility();
+        updateCaptainRadioNames();
+    }
+
+    function validateFIO(input) {
+        const val = input.value.trim();
+        const words = val.split(/\s+/).filter(w => w.length > 0);
+        if (val.length > 0 && words.length !== 3) {
+            input.setCustomValidity('ФИО должно состоять ровно из 3 слов');
+            input.classList.add('is-invalid');
+            input.classList.remove('is-valid');
+        } else if (words.length === 3) {
+            input.setCustomValidity('');
+            input.classList.remove('is-invalid');
+            input.classList.add('is-valid');
+        } else {
+            input.setCustomValidity('');
+            input.classList.remove('is-invalid', 'is-valid');
+        }
+    }
+
+    function validateDob(input) {
+        const val = input.value;
+        const block = input.closest('[data-participant-block]');
+        const minorBlock = block.querySelector('[data-slot="minor-consent-block"]');
+        const minorCheckbox = block.querySelector('[data-slot="minor-consent-checkbox"]');
+        const minorHint = block.querySelector('[data-slot="minor-hint"]');
+
+        if (!val) {
+            input.setCustomValidity('');
+            input.classList.remove('is-invalid', 'is-valid');
+            if (minorBlock) minorBlock.style.display = 'none';
+            if (minorHint) minorHint.style.display = 'none';
+            if (minorCheckbox) minorCheckbox.required = false;
+            return;
+        }
+        const dob = new Date(val + 'T00:00:00');
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+
+        if (isNaN(dob.getTime())) {
+            input.setCustomValidity('Некорректная дата рождения');
+            input.classList.add('is-invalid');
+            input.classList.remove('is-valid');
+            return;
+        }
+        if (dob > today) {
+            input.setCustomValidity('Дата рождения не может быть в будущем');
+            input.classList.add('is-invalid');
+            input.classList.remove('is-valid');
+            return;
+        }
+        let age = today.getFullYear() - dob.getFullYear();
+        const m = today.getMonth() - dob.getMonth();
+        if (m < 0 || (m === 0 && today.getDate() < dob.getDate())) {
+            age--;
+        }
+
+        if (age < 16) {
+            input.setCustomValidity('Возраст участника должен быть не менее 16 лет');
+            input.classList.add('is-invalid');
+            input.classList.remove('is-valid');
+        } else if (age > 99) {
+            input.setCustomValidity('Возраст участника не должен превышать 99 лет');
+            input.classList.add('is-invalid');
+            input.classList.remove('is-valid');
+        } else {
+            input.setCustomValidity('');
+            input.classList.remove('is-invalid');
+            input.classList.add('is-valid');
+        }
+
+        if (age >= 16 && age <= 17) {
+            if (minorBlock) minorBlock.style.display = 'block';
+            if (minorHint) minorHint.style.display = 'block';
+            if (minorCheckbox) minorCheckbox.required = true;
+        } else {
+            if (minorBlock) minorBlock.style.display = 'none';
+            if (minorHint) minorHint.style.display = 'none';
+            if (minorCheckbox) {
+                minorCheckbox.required = false;
+                minorCheckbox.checked = false;
+            }
+        }
+    }
+
+    function phoneMask(event) {
+        let input = event.target;
+        let matrix = "+7-(___)-___-__-__",
+        i = 0,
+        def = matrix.replace(/\D/g, ""),
+        val = input.value.replace(/\D/g, "");
+
+        if (def.length >= val.length) val = def;
+        input.value = matrix.replace(/./g, function(a) {
+            return /[_\d]/.test(a) && i < val.length ? val.charAt(i++) : i >= val.length ? "" : a;
+        });
+        if (event.type === "blur" && input.value.length <= 3) input.value = "";
+    }
+
+    function toggleDisability(block, value) {
+        const catEl = block.querySelector('[data-slot="disability-cat"]');
+        const proofEl = block.querySelector('[data-slot="disability-proof"]');
+        const catInput = catEl.querySelector('input');
+        const proofInput = proofEl.querySelector('input');
+
+        if (value === 'Да') {
+            catEl.style.display = 'block';
+            proofEl.style.display = 'block';
+            catInput.required = true;
+        } else {
+            catEl.style.display = 'none';
+            proofEl.style.display = 'none';
+            catInput.required = false;
+            catInput.value = '';
+            if (proofInput) proofInput.value = '';
+        }
+    }
+
+    function toggleSvo(block, value) {
+        const proofEl = block.querySelector('[data-slot="svo-proof"]');
+        const proofInput = proofEl.querySelector('input');
+        if (value === 'Да') {
+            proofEl.style.display = 'block';
+        } else {
+            proofEl.style.display = 'none';
+            if (proofInput) proofInput.value = '';
+        }
+    }
+
+    function updateAddButtonVisibility() {
+        const btn = document.getElementById('addParticipantBtn');
+        if (!btn) return;
+        btn.style.display = (participantCount >= MAX_PARTICIPANTS) ? 'none' : 'inline-block';
+    }
+
+    // === Обновляет value у radio-кнопок капитана в соответствии с текущим порядком ===
+    function updateCaptainRadioNames() {
+        const blocks = document.querySelectorAll('[data-participant-block]');
+        blocks.forEach((b, i) => {
+            const radio = b.querySelector('[data-slot="captain-radio"]');
+            if (radio) radio.value = i + 1;
+            const label = b.querySelector('[data-slot="captain-radio-block"]');
+            if (label) {
+                label.classList.toggle('is-captain', !!(radio && radio.checked));
+            }
+        });
+    }
+
+    function addParticipant(forceCaptain) {
+        if (participantCount >= MAX_PARTICIPANTS) {
+            alert('Максимальное количество участников в команде — 5 человек.');
+            return;
+        }
+        participantCount++;
+        const idx = participantCount;
+
+        const tpl = document.getElementById('participant-template');
+        const fragment = tpl.content.cloneNode(true);
+        const block = fragment.querySelector('[data-participant-block]');
+
+        block.querySelectorAll('[data-field]').forEach(el => {
+            el.name = `participant_${idx}_${el.dataset.field}`;
+        });
+
+        block.querySelector('[data-slot="title-number"]').textContent = idx;
+        const removeBtn = block.querySelector('[data-slot="remove-btn"]');
+        if (idx === 1) {
+            // Первого участника нельзя удалить, но теперь он не обязан быть капитаном
+            removeBtn.style.display = 'none';
+        } else {
+            removeBtn.addEventListener('click', () => removeParticipant(block));
+        }
+
+        const disSelect = block.querySelector('[data-slot="disability-select"]');
+        disSelect.addEventListener('change', () => toggleDisability(block, disSelect.value));
+
+        const svoSelect = block.querySelector('[data-slot="svo-select"]');
+        svoSelect.addEventListener('change', () => toggleSvo(block, svoSelect.value));
+
+        // === Настройка radio для капитана ===
+        const captainRadio = block.querySelector('[data-slot="captain-radio"]');
+        if (captainRadio) {
+            captainRadio.value = idx;
+            captainRadio.name = 'captain_index';
+            captainRadio.addEventListener('change', () => {
+                updateCaptainRadioNames();
+            });
+        }
+
+        document.getElementById('participants-container').appendChild(block);
+
+        // Если капитана ещё нет — первый участник автоматически капитан
+        if (!document.querySelector('input[name="captain_index"]:checked') && captainRadio) {
+            captainRadio.checked = true;
+        }
+
+        updateAddButtonVisibility();
+        updateCaptainRadioNames();
+    }
+
+    function removeParticipant(block) {
+        const wasCaptain = block.querySelector('[data-slot="captain-radio"]')?.checked;
+        block.remove();
+        participantCount--;
+        const blocks = document.querySelectorAll('[data-participant-block]');
+        blocks.forEach((b, i) => {
+            const newIdx = i + 1;
+            b.querySelector('[data-slot="title-number"]').textContent = newIdx;
+            b.querySelectorAll('[data-field]').forEach(el => {
+                el.name = `participant_${newIdx}_${el.dataset.field}`;
+            });
+            const hiddenId = b.querySelector('input[type="hidden"]');
+            if (hiddenId && hiddenId.name.includes('_id')) {
+                hiddenId.name = `participant_${newIdx}_id`;
+            }
+        });
+        participantCount = blocks.length;
+
+        // Если удалили капитана — назначаем первого оставшегося
+        if (wasCaptain && blocks.length > 0) {
+            const firstRadio = blocks[0].querySelector('[data-slot="captain-radio"]');
+            if (firstRadio) firstRadio.checked = true;
+        }
+
+        updateAddButtonVisibility();
+        updateCaptainRadioNames();
+    }
+
+    function openConsentModal() {
+        const form = document.getElementById('regForm');
+        form.querySelectorAll('input, select, textarea').forEach(el => {
+            if (el.type === 'date' && el.dataset.field === 'dob') validateDob(el);
+        });
+        if (!form.checkValidity()) {
+            form.reportValidity();
+            return;
+        }
+        consentModal.show();
+    }
+
+    function checkFinalSubmit() {
+        const c1 = document.getElementById('modal_pd').checked;
+        const c2 = document.getElementById('modal_conf').checked;
+        const c3 = document.getElementById('modal_rules').checked;
+
+        const box = document.getElementById('regulationsBox');
+        const isScrolled = (box.scrollHeight - box.scrollTop) <= (box.clientHeight + 20);
+
+        const btn = document.getElementById('finalSubmitBtn');
+        if (c1 && c2 && c3 && isScrolled) {
+            btn.disabled = false;
+            btn.classList.remove('btn-secondary');
+            btn.classList.add('btn-success');
+            btn.innerText = '{% if edit_team %}Сохранить изменения{% else %}Подтвердить и отправить{% endif %}';
+        } else {
+            btn.disabled = true;
+            btn.classList.remove('btn-success');
+            btn.classList.add('btn-secondary');
+            btn.innerText = 'Прочитайте положение и отметьте галочки';
+        }
+    }
+
+    function submitForm() {
+        document.getElementById('regForm').submit();
+    }
+
+    function previewFile(input) {
+        const block = input.closest('.col-12');
+        const preview = block ? block.querySelector('.file-preview') : null;
+        if (!preview) return;
+        if (input.files && input.files[0] && input.files[0].type.startsWith('image/')) {
+            const reader = new FileReader();
+            reader.onload = e => {
+                preview.src = e.target.result;
+                preview.classList.add('visible');
+            };
+            reader.readAsDataURL(input.files[0]);
+        } else {
+            preview.classList.remove('visible');
+            preview.removeAttribute('src');
+        }
+    }
+</script>
+</body>
+</html>
